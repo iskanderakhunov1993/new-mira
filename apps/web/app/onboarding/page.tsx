@@ -18,6 +18,9 @@ export default function OnboardingPage() {
   const [periodLength, setPeriodLength] = useState(5);
   const [cyclePattern, setCyclePattern] = useState<"regular" | "irregular" | "unknown">("regular");
   const [lifecycleMode, setLifecycleModeValue] = useState<LifecycleMode>("cycle");
+  const [pregnancyWeek, setPregnancyWeek] = useState("");
+  const [postpartumStart, setPostpartumStart] = useState("");
+  const [trackBleeding, setTrackBleeding] = useState(true);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -48,7 +51,11 @@ export default function OnboardingPage() {
     setIsSaving(true);
     try {
       if (step === 1) {
-        await setLifecycleMode(lifecycleMode, "onboarding");
+        await setLifecycleMode(lifecycleMode, "onboarding", {
+          ...(pregnancyWeek ? { pregnancyWeek: Number(pregnancyWeek) } : {}),
+          ...(postpartumStart ? { postpartumStart } : {}),
+          ...(lifecycleMode === "perimenopause" ? { trackBleeding } : {}),
+        });
         await saveProfile({ onboardingStep: 2 });
         void trackProductEvent("onboarding_step_completed", "/onboarding");
         setStep(2);
@@ -100,7 +107,7 @@ export default function OnboardingPage() {
 
           {step === 2 && <div className="onboarding-step onboarding-finish-setup">
             <span className="step-icon"><CalendarDays /></span>
-            {modeSupportsCycleForecast(lifecycleMode) ? <><h1>Настроим вашу стартовую точку</h1><p>Достаточно первого дня последних месячных. Остальное Mira уточнит по вашим отметкам.</p><label className={`large-field onboarding-date-field ${dateUnknown ? "field-disabled" : ""}`}><span>Первый день последних месячных</span><input type="date" value={lastPeriod} disabled={dateUnknown} max={new Date().toISOString().slice(0, 10)} onChange={(event) => { setLastPeriod(event.target.value); setError(""); }} /></label><button className={`unknown-date centered ${dateUnknown ? "selected" : ""}`} type="button" onClick={() => { setDateUnknown((value) => !value); setError(""); }}><span><Check /></span>Не помню точно</button><div className="onboarding-inline-setting"><span>Обычно месячные идут</span><div className="cycle-length-control compact"><button type="button" aria-label="Уменьшить длительность" onClick={() => setPeriodLength(Math.max(1, periodLength - 1))}>−</button><strong>{periodLength}<span>дней</span></strong><button type="button" aria-label="Увеличить длительность" onClick={() => setPeriodLength(Math.min(14, periodLength + 1))}>+</button></div></div><div className="cycle-pattern-options"><button className={cyclePattern === "irregular" ? "selected" : ""} type="button" onClick={() => setCyclePattern("irregular")}><span><Check /></span>Цикл часто меняется</button><button className={cyclePattern === "unknown" ? "selected" : ""} type="button" onClick={() => setCyclePattern("unknown")}><span><Check /></span>Не знаю</button></div></> : <><span className="ready-check"><Check /></span><small>Всё готово</small><h1>Mira подстроена под вас</h1><p>На главной будут только полезные для этого режима действия: самочувствие, симптомы и наблюдения. Ничего дополнительно настраивать не нужно.</p><div className="welcome-preview"><span><Sparkles /></span><div><small>{lifecycleModeCopy[lifecycleMode].shortLabel}</small><strong>{lifecycleModeCopy[lifecycleMode].description}</strong></div></div></>}
+          {modeSupportsCycleForecast(lifecycleMode) ? <><h1>Настроим вашу стартовую точку</h1><p>Достаточно первого дня последних месячных. Остальное Mira уточнит по вашим отметкам.</p><label className={`large-field onboarding-date-field ${dateUnknown ? "field-disabled" : ""}`}><span>Первый день последних месячных</span><input type="date" value={lastPeriod} disabled={dateUnknown} max={new Date().toISOString().slice(0, 10)} onChange={(event) => { setLastPeriod(event.target.value); setError(""); }} /></label><button className={`unknown-date centered ${dateUnknown ? "selected" : ""}`} type="button" onClick={() => { setDateUnknown((value) => !value); setError(""); }}><span><Check /></span>Не помню точно</button><div className="onboarding-inline-setting"><span>Обычно месячные идут</span><div className="cycle-length-control compact"><button type="button" aria-label="Уменьшить длительность" onClick={() => setPeriodLength(Math.max(1, periodLength - 1))}>−</button><strong>{periodLength}<span>дней</span></strong><button type="button" aria-label="Увеличить длительность" onClick={() => setPeriodLength(Math.min(14, periodLength + 1))}>+</button></div></div><div className="cycle-pattern-options"><button className={cyclePattern === "irregular" ? "selected" : ""} type="button" onClick={() => setCyclePattern("irregular")}><span><Check /></span>Цикл часто меняется</button><button className={cyclePattern === "unknown" ? "selected" : ""} type="button" onClick={() => setCyclePattern("unknown")}><span><Check /></span>Не знаю</button></div></> : <><span className="ready-check"><Check /></span><small>Всё готово</small><h1>Mira подстроена под вас</h1><p>{lifecycleModeCopy[lifecycleMode].description}</p>{lifecycleMode === "pregnancy" && <label className="large-field"><span>Неделя беременности <em>необязательно</em></span><input type="number" min="1" max="42" value={pregnancyWeek} placeholder="Например, 18" onChange={(event) => setPregnancyWeek(event.target.value)} /></label>}{lifecycleMode === "postpartum" && <label className="large-field onboarding-date-field"><span>Дата родов <em>необязательно</em></span><input type="date" max={new Date().toISOString().slice(0, 10)} value={postpartumStart} onChange={(event) => setPostpartumStart(event.target.value)} /></label>}{lifecycleMode === "perimenopause" && <button className={`unknown-date centered ${trackBleeding ? "selected" : ""}`} type="button" onClick={() => setTrackBleeding((value) => !value)}><span><Check /></span>Хочу отмечать кровотечения и изменения цикла</button>}<div className="welcome-preview"><span><Sparkles /></span><div><small>{lifecycleModeCopy[lifecycleMode].shortLabel}</small><strong>После входа Mira покажет только нужные разделы. Настройки можно изменить позже.</strong></div></div></>}
           </div>}
 
           {error && <p className="form-error onboarding-error" role="alert">{error}</p>}

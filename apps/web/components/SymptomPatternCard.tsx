@@ -20,7 +20,7 @@ function formatMarkCount(value: number) {
   return `${value} ${word}`;
 }
 
-export function SymptomPatternCard({ pattern }: { pattern: SymptomPattern }) {
+export function SymptomPatternCard({ pattern, showCycleContext = true }: { pattern: SymptomPattern; showCycleContext?: boolean }) {
   const confidence = pattern.confidence === "strong" ? "Устойчивое повторение" : pattern.confidence === "moderate" ? "Повторяется" : "Первые признаки";
   const referenceCycle = pattern.cycles.at(-1)?.cycle;
   const cycleLength = referenceCycle?.length ?? 28;
@@ -41,9 +41,11 @@ export function SymptomPatternCard({ pattern }: { pattern: SymptomPattern }) {
       <Info aria-label="Наблюдение основано только на ваших отметках" />
     </header>
     <div className="symptom-pattern-body">
-      <p>Вы отмечали «{pattern.name.toLocaleLowerCase("ru-RU")}» в {pattern.matchedCycles} из {pattern.evaluatedCycles} циклов. Чаще всего — {pattern.phase}.</p>
+      <p>{showCycleContext
+        ? <>Вы отмечали «{pattern.name.toLocaleLowerCase("ru-RU")}» в {pattern.matchedCycles} из {pattern.evaluatedCycles} циклов. Чаще всего — {pattern.phase}.</>
+        : <>Вы отмечали «{pattern.name.toLocaleLowerCase("ru-RU")}» в {pattern.matchedCycles} из {pattern.evaluatedCycles} периодов наблюдений. Mira не связывает это с овуляцией или прогнозом.</>}</p>
       <div className="symptom-pattern-meta"><strong>{confidence}</strong><span>{formatMarkCount(pattern.occurrences)}</span></div>
-      <div className="symptom-pattern-timeline" aria-label={`Обычно с ${pattern.dayRange.min} по ${pattern.dayRange.max} день цикла`}>
+      {showCycleContext && <div className="symptom-pattern-timeline" aria-label={`Обычно с ${pattern.dayRange.min} по ${pattern.dayRange.max} день цикла`}>
         <div className="symptom-pattern-timeline-row">
           <div className="symptom-pattern-cycle-label"><span>{referenceCycle ? formatCycleDate(referenceCycle.start) : "Последний"}</span><strong>Последний цикл</strong></div>
           <div className="symptom-pattern-track">
@@ -52,7 +54,7 @@ export function SymptomPatternCard({ pattern }: { pattern: SymptomPattern }) {
           </div>
         </div>
         <div className="symptom-pattern-legend"><span><i className="period" />Месячные</span><span><i className="fertile" />Фертильные дни</span><span><i className="ovulation" />Овуляция</span></div>
-      </div>
+      </div>}
       <Link href={detailHref}>Посмотреть наблюдение <ChevronRight /></Link>
     </div>
   </article>;

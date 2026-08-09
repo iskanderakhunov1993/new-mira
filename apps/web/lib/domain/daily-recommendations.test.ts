@@ -24,3 +24,28 @@ test("keeps the activity module but routes severe pain to a safety check", () =>
   assert.equal(activity?.title, "Сначала оцените самочувствие");
   assert.equal(activity?.href, "/concerns/pain");
 });
+
+test("planning mode prioritizes LH test, basal temperature and fertility window", () => {
+  const cards = buildDailyRecommendations({ entries: [], today: "2026-07-22", lifecycleMode: "trying_to_conceive", phase: "ovulation-window" });
+  assert.deepEqual(cards.slice(0, 3).map((card) => card.kind), ["test", "temperature", "fertility"]);
+  assert.match(cards[2].description, /не подтверждение овуляции/);
+});
+
+test("pregnancy mode includes wellbeing, medication logging and safety route", () => {
+  const cards = buildDailyRecommendations({ entries: [], today: "2026-07-22", lifecycleMode: "pregnancy" });
+  assert.deepEqual(cards.map((card) => card.kind), ["checkin", "medication", "safety"]);
+  assert.equal(cards[2].href, "/concerns");
+});
+
+test("postpartum mode includes recovery, resource and feeding", () => {
+  const cards = buildDailyRecommendations({ entries: [], today: "2026-07-22", lifecycleMode: "postpartum" });
+  assert.deepEqual(cards.map((card) => card.kind), ["checkin", "sleep", "feeding"]);
+});
+
+test("menopause modes track symptoms, sleep and prescribed therapy without recommending treatment", () => {
+  for (const lifecycleMode of ["perimenopause", "menopause_postmenopause"] as const) {
+    const cards = buildDailyRecommendations({ entries: [], today: "2026-07-22", lifecycleMode });
+    assert.deepEqual(cards.map((card) => card.kind), ["checkin", "sleep", "therapy"]);
+    assert.match(cards[2].description, /не назначает/);
+  }
+});

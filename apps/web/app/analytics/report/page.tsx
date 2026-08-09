@@ -9,6 +9,7 @@ import type { HealthAssessment, LifeEffect, LifeImpact } from "@/lib/domain/asse
 import { MEDICATION_EFFECT_LABELS, MEDICATION_REASON_LABELS } from "@/lib/domain/medication";
 import { buildCycles, daysBetween, formatCycleDate } from "@/lib/cycle-analytics";
 import { buildPersonalization } from "@/lib/personalization";
+import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 
 type ReportKey = "periods" | "pain" | "symptoms" | "medications" | "context" | "assessments" | "mood" | "sleep" | "patterns" | "comparison" | "questions" | "notes" | "intimacy";
 type ReportGroup = "main" | "additional" | "private";
@@ -60,7 +61,7 @@ export default function DoctorReportPage() {
   const [selected, setSelected] = useState(DEFAULT_SELECTION);
   useEffect(() => {
     void Promise.all([getProfile(), getAssessments()])
-      .then(([nextProfile, nextAssessments]) => { setProfile(nextProfile); setAssessments(nextAssessments); })
+      .then(([nextProfile, nextAssessments]) => { setProfile(nextProfile); setAssessments(nextAssessments); const mode = nextProfile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode; if (!getLifecycleModeDefinition(mode).allowsCycleHistory) setSelected((current) => ({ ...current, periods: false, patterns: false, comparison: false })); })
       .catch(() => { setProfile(null); setAssessments([]); });
   }, []);
 

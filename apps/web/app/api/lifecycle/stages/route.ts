@@ -10,6 +10,7 @@ const stageSchema = z.object({
   kind: z.enum(lifecycleModes),
   startedOn: z.iso.date().optional(),
   source: z.enum(["onboarding", "profile", "confirmed_test", "user_confirmation"]).optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
 });
 
 function todayKey() {
@@ -26,7 +27,7 @@ function previousDate(date: string) {
   return value;
 }
 
-function serialize(stage: { id: string; kind: string; startedOn: Date; endedOn: Date | null; source: string; confidence: string }) {
+function serialize(stage: { id: string; kind: string; startedOn: Date; endedOn: Date | null; source: string; confidence: string; metadata?: unknown }) {
   return {
     id: stage.id,
     kind: stage.kind,
@@ -34,6 +35,7 @@ function serialize(stage: { id: string; kind: string; startedOn: Date; endedOn: 
     endedOn: stage.endedOn?.toISOString().slice(0, 10),
     source: stage.source,
     confidence: stage.confidence,
+    metadata: stage.metadata && typeof stage.metadata === "object" ? stage.metadata : undefined,
   };
 }
 
@@ -79,6 +81,7 @@ export async function POST(request: Request) {
         startedOn: asDate(startedOn),
         source,
         confidence: source === "confirmed_test" ? "confirmed" : "self_reported",
+        metadata: parsed.data.metadata,
       },
     });
   });

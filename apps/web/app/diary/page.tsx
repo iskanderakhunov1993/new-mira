@@ -7,8 +7,9 @@ import { AppTabBar } from "@/components/AppTabBar";
 import { CycleEntry, getProfile, MiraProfile, saveEntry, saveProfile } from "@/lib/demo-session";
 import { MEDICATION_EFFECT_LABELS, MEDICATION_REASON_LABELS, type MedicationEffect, type MedicationIntake, type MedicationReason } from "@/lib/domain/medication";
 import { symptomGroups, SymptomIcon } from "@/lib/symptom-catalog";
+import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 
-type Section = "period" | "symptoms" | "mood" | "sleep" | "notes" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests";
+type Section = "period" | "symptoms" | "mood" | "sleep" | "notes" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements";
 
 const contextGroupIds = new Set(["intimacy", "lifestyle", "contraception", "tests"]);
 const contextOptions = new Set(symptomGroups.filter((group) => contextGroupIds.has(group.id)).flatMap((group) => group.options));
@@ -18,7 +19,6 @@ const sexualActivityLabels: Record<string, string> = { none: "Секса не б
 const sexualComfortLabels: Record<string, string> = { comfortable: "Комфортно", dryness: "Сухость", pain: "Боль во время секса", bleeding: "Кровь после секса" };
 const pregnancyTestLabels: Record<string, string> = { negative: "Тест на беременность: отрицательный", positive: "Тест на беременность: положительный" };
 const ovulationTestLabels: Record<string, string> = { negative: "Тест на овуляцию: отрицательный", positive: "Тест на овуляцию: положительный" };
-const trackingOptionCount = symptomGroups.reduce((sum, group) => sum + group.options.length, 0);
 const moodOptions: { value: CycleEntry["mood"]; label: string }[] = [
   { value: "low", label: "Тяжело" },
   { value: "calm", label: "Спокойно" },
@@ -99,7 +99,7 @@ function DiaryContent() {
 
   useEffect(() => {
     let cancelled = false;
-    void getProfile().then((currentProfile) => {
+    void getProfile({ refresh: true }).then((currentProfile) => {
       if (cancelled) return;
       const entry = currentProfile?.entries?.find((item) => item.date === date);
       setProfile(currentProfile);
@@ -123,7 +123,7 @@ function DiaryContent() {
   }, [date]);
 
   useEffect(() => {
-    if (!requested || requested === "symptoms" || !["period", "mood", "sleep", "notes", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "contraception", "tests"].includes(requested)) return;
+    if (!requested || requested === "symptoms" || !["period", "mood", "sleep", "notes", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "contraception", "tests", "feeding", "measurements"].includes(requested)) return;
     const timer = window.setTimeout(() => document.getElementById(`diary-${requested}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     return () => window.clearTimeout(timer);
   }, [requested]);
@@ -193,28 +193,33 @@ function DiaryContent() {
   const matches = (value: string) => !normalizedQuery || value.toLowerCase().includes(normalizedQuery);
   const symptomsMode = requested === "symptoms";
   const intimacyMode = requested === "intimacy";
-  const visibleSymptomGroups = symptomGroups.map((group) => ({ ...group, options: group.options.filter(matches) })).filter((group) => !hiddenGroups.includes(group.id) && (!normalizedQuery || matches(group.title) || group.options.length > 0));
+  const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
+  const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
+  const allows = (section: Section | "measurements") => modeDefinition.diarySections.includes(section);
+  const visibleMedicationReasons = (Object.entries(MEDICATION_REASON_LABELS) as [MedicationReason, string][]).filter(([reason]) => {
+    if (reason === "contraception") return lifecycleMode === "cycle";
+    if (reason === "heavy_bleeding") return allows("period") && lifecycleMode !== "pregnancy";
+    return true;
+  });
+  const visibleSymptomGroups = symptomGroups.map((group) => ({ ...group, options: group.options.filter(matches) })).filter((group) => allows(group.id as Section) && !hiddenGroups.includes(group.id) && (!normalizedQuery || matches(group.title) || group.options.length > 0));
+  const visibleTrackingOptionCount = symptomGroups.filter((group) => allows(group.id as Section)).reduce((sum, group) => sum + group.options.length, 0);
   const selectedMood = moodOptions.find((item) => item.value === mood);
   const hasSelection = Boolean(period || pain || symptoms.length || medicationIntakes.length || mood || notes.trim());
   const todayKey = new Date().toISOString().slice(0, 10);
   const cycleDay = profile?.lastPeriod ? Math.max(1, Math.floor((new Date(`${date}T12:00:00`).getTime() - new Date(`${profile.lastPeriod}T12:00:00`).getTime()) / 86400000) + 1) : 1;
   const waterTarget = weightKg === "" ? 1800 : Math.min(4500, Math.max(1200, Math.round((weightKg * 30) / 300) * 300));
   const waterProgress = Math.min(100, Math.round((waterMl / waterTarget) * 100));
-  const quickFeelings = [
-    { label: "Спазмы", selected: symptoms.includes("Спазмы"), action: () => toggleSymptom("Спазмы") },
-    { label: "Чувствительная грудь", selected: symptoms.includes("Чувствительная грудь"), action: () => toggleSymptom("Чувствительная грудь") },
-    { label: "Усталость", selected: symptoms.includes("Усталость"), action: () => toggleSymptom("Усталость") },
-    { label: "Вздутие", selected: symptoms.includes("Вздутие"), action: () => toggleSymptom("Вздутие") },
-  ];
+  const quickFeelingLabels = modeDefinition.quickFeelings;
+  const quickFeelings = quickFeelingLabels.map((label) => ({ label, selected: symptoms.includes(label), action: () => toggleSymptom(label) }));
 
   function dateNavigator(compact: boolean) {
-    return <section className={`diary-date ${compact ? "symptom-date-header" : ""}`}><button type="button" aria-label="Предыдущий день" onClick={() => moveDate(-1)}><ChevronLeft /></button><label>{!compact && <CalendarDays />}<span>{compact && date === todayKey ? "Сегодня" : formatDay(date)}</span>{compact && <small>{cycleDay}-й день цикла</small>}<input type="date" value={date} max={todayKey} onChange={(event) => setDate(event.target.value)} /></label><button type="button" aria-label="Следующий день" disabled={date === todayKey} onClick={() => moveDate(1)}><ChevronRight /></button></section>;
+    return <section className={`diary-date ${compact ? "symptom-date-header" : ""}`}><button type="button" aria-label="Предыдущий день" onClick={() => moveDate(-1)}><ChevronLeft /></button><label>{!compact && <CalendarDays />}<span>{compact && date === todayKey ? "Сегодня" : formatDay(date)}</span>{compact && <small>{modeDefinition.supportsCycleForecast ? `${cycleDay}-й день цикла` : modeDefinition.shortLabel}</small>}<input type="date" value={date} max={todayKey} onChange={(event) => setDate(event.target.value)} /></label><button type="button" aria-label="Следующий день" disabled={date === todayKey} onClick={() => moveDate(1)}><ChevronRight /></button></section>;
   }
 
   if (intimacyMode) {
     const intimacyOptions = symptomGroups.find((group) => group.id === "intimacy")!.options;
     const intimacyIcons: Record<string, string> = { "Секса не было": "⊘", "Секс с защитой": "🔒", "Секс без защиты": "♡", "Комфортно": "○", "Сухость": "◌", "Боль во время секса": "!", "Кровь после секса": "•" };
-    return <main className="diary-page intimacy-entry-page"><div className="diary-shell"><header className="intimacy-reference-top"><button type="button" aria-label="Закрыть" onClick={() => { window.location.href = "/today"; }}><X /></button><label><strong>{date === todayKey ? "Сегодня" : formatDay(date)}</strong><span>{cycleDay}-й день цикла</span><input type="date" value={date} max={todayKey} onChange={(event) => setDate(event.target.value)} /></label><i /></header><section className="intimacy-reference-card"><h1>Интимная жизнь и комфорт</h1><div className="intimacy-reference-options">{intimacyOptions.map((item) => <button className={symptoms.includes(item) ? "selected" : ""} type="button" onClick={() => toggleSymptom(item)} key={item}><i>{intimacyIcons[item]}</i><span>{item}</span></button>)}</div><div className="intimacy-reference-save"><small>{saved ? <><Check /> Сохранено</> : "Данные останутся только в вашем дневнике"}</small><button type="button" onClick={save}><Save /> Сохранить</button></div></section></div><AppTabBar active="diary" /></main>;
+    return <main className="diary-page intimacy-entry-page"><div className="diary-shell"><header className="intimacy-reference-top"><button type="button" aria-label="Закрыть" onClick={() => { window.location.href = "/today"; }}><X /></button><label><strong>{date === todayKey ? "Сегодня" : formatDay(date)}</strong><span>{modeDefinition.supportsCycleForecast ? `${cycleDay}-й день цикла` : modeDefinition.shortLabel}</span><input type="date" value={date} max={todayKey} onChange={(event) => setDate(event.target.value)} /></label><i /></header><section className="intimacy-reference-card"><h1>Интимная жизнь и комфорт</h1><div className="intimacy-reference-options">{intimacyOptions.map((item) => <button className={symptoms.includes(item) ? "selected" : ""} type="button" onClick={() => toggleSymptom(item)} key={item}><i>{intimacyIcons[item]}</i><span>{item}</span></button>)}</div><div className="intimacy-reference-save"><small>{saved ? <><Check /> Сохранено</> : "Данные останутся только в вашем дневнике"}</small><button type="button" onClick={save}><Save /> Сохранить</button></div></section></div><AppTabBar active="diary" /></main>;
   }
 
   return (
@@ -224,9 +229,9 @@ function DiaryContent() {
         <label className="state-search"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти состояние или симптом" /></label>
         <section className="feeling-today-card"><h2>Как вы себя чувствуете сегодня?</h2><p>Частые отметки — можно выбрать несколько</p><div>{quickFeelings.map((item) => <button className={item.selected ? "selected" : ""} type="button" onClick={item.action} key={item.label}><span><SymptomIcon label={item.label} /></span><strong>{item.label}</strong></button>)}</div></section>
         {hasSelection && <section className="daily-summary has-selection"><div className="summary-heading"><div><small>Выбрано сегодня</small><h2>Ваши отметки</h2></div><span>{[period, pain > 0, ...symptoms, ...medicationIntakes, mood, notes.trim()].filter(Boolean).length}</span></div><div className="summary-chips">{selectedMood && <span className="summary-chip mood"><i><SymptomIcon label={selectedMood.label} /></i>{selectedMood.label}</span>}{period && <span className="summary-chip period"><Droplet />{period === "spotting" ? "Мажущие" : period === "light" ? "Слабые" : period === "medium" ? "Средние" : "Обильные"}</span>}{medicationIntakes.length > 0 && <span className="summary-chip medication"><Pill />{medicationIntakes.length} приём</span>}{symptoms.slice(0, 4).map((item) => <span className="summary-chip symptom" key={item}><SymptomIcon label={item} />{item}</span>)}{symptoms.length > 4 && <span className="summary-chip more">+{symptoms.length - 4}</span>}</div></section>}
-        <div className="state-category-heading symptom-category-heading"><div><h2>Категории</h2><small>{trackingOptionCount} вариантов отметок</small></div><button type="button" onClick={() => setEditingCategories((value) => !value)}>{editingCategories ? "Готово" : "Настроить"}</button></div>
-        {editingCategories && <div className="category-editor">{symptomGroups.map((group) => <button className={hiddenGroups.includes(group.id) ? "" : "selected"} type="button" onClick={() => setHiddenGroups((current) => current.includes(group.id) ? current.filter((id) => id !== group.id) : [...current, group.id])} key={group.id}><Check />{group.title}</button>)}</div>}
-        {!symptomsMode && (matches("месячные") || matches("боль") || matches("интенсивность")) && <section className="state-card state-period period-p0-card" id="diary-period">
+        <div className="state-category-heading symptom-category-heading"><div><h2>Категории</h2><small>{visibleTrackingOptionCount} вариантов отметок · {modeDefinition.shortLabel}</small></div><button type="button" onClick={() => setEditingCategories((value) => !value)}>{editingCategories ? "Готово" : "Настроить"}</button></div>
+        {editingCategories && <div className="category-editor">{symptomGroups.filter((group) => allows(group.id as Section)).map((group) => <button className={hiddenGroups.includes(group.id) ? "" : "selected"} type="button" onClick={() => setHiddenGroups((current) => current.includes(group.id) ? current.filter((id) => id !== group.id) : [...current, group.id])} key={group.id}><Check />{group.title}</button>)}</div>}
+        {allows("period") && !symptomsMode && (matches("месячные") || matches("боль") || matches("интенсивность")) && <section className="state-card state-period period-p0-card" id="diary-period">
           <div className="state-card-title"><span><Droplet /></span><div><h2>Месячные и боль</h2><p>Фактическая запись за выбранный день</p></div></div>
           <h3>Интенсивность выделений</h3><div className="state-chips flow-chips"><button className={period === undefined ? "selected" : ""} type="button" onClick={() => setPeriod(undefined)}><i><X /></i>Нет</button><button className={period === "spotting" ? "selected" : ""} type="button" onClick={() => setPeriod("spotting")}><i><Droplet /></i>Мажущие</button><button className={period === "light" ? "selected" : ""} type="button" onClick={() => setPeriod("light")}><i><Droplet /></i>Слабые</button><button className={period === "medium" ? "selected" : ""} type="button" onClick={() => setPeriod("medium")}><i><Droplet /></i>Средние</button><button className={period === "heavy" ? "selected" : ""} type="button" onClick={() => setPeriod("heavy")}><i><Droplet /></i>Обильные</button></div>
           {period && <><h3>Дополнительные признаки</h3><div className="p0-toggle-grid"><button className={periodClots ? "selected" : ""} type="button" onClick={() => setPeriodClots((value) => !value)}><Check />Сгустки</button><button className={periodLeak ? "selected" : ""} type="button" onClick={() => setPeriodLeak((value) => !value)}><Check />Протекание</button><button className={periodNightChange ? "selected" : ""} type="button" onClick={() => setPeriodNightChange((value) => !value)}><Check />Смена средства ночью</button><button className={periodHourlyChange ? "selected" : ""} type="button" onClick={() => setPeriodHourlyChange((value) => !value)}><Check />Смена каждый час несколько часов</button></div></>}
@@ -234,15 +239,15 @@ function DiaryContent() {
           {pain > 0 && <div className="pain-details"><h3>Где болит?</h3><div className="p0-choice-row">{painLocationOptions.map((item) => <button className={painLocations.includes(item) ? "selected" : ""} type="button" onClick={() => toggleListValue(item, setPainLocations)} key={item}>{item}</button>)}</div><h3>Какая боль?</h3><div className="p0-choice-row">{painTypeOptions.map((item) => <button className={painTypes.includes(item) ? "selected" : ""} type="button" onClick={() => toggleListValue(item, setPainTypes)} key={item}>{item}</button>)}</div><h3>Как повлияла на день?</h3><div className="pain-impact"><button className={painImpact === "none" ? "selected" : ""} type="button" onClick={() => setPainImpact("none")}>Не мешала</button><button className={painImpact === "some" ? "selected" : ""} type="button" onClick={() => setPainImpact("some")}>Было сложнее</button><button className={painImpact === "strong" ? "selected" : ""} type="button" onClick={() => setPainImpact("strong")}>Помешала делам</button></div></div>}
           {(periodHourlyChange || pain >= 7 || painImpact === "strong") && <aside className="p0-attention"><CircleAlert /><div><strong>Эту запись стоит обсудить со специалистом</strong><p>{periodHourlyChange ? "Вы отметили необходимость менять средство каждый час несколько часов подряд. " : ""}{pain >= 7 || painImpact === "strong" ? "Сильная боль или боль, мешающая обычным делам, заслуживает медицинской оценки. " : ""}Mira показывает факт из вашей записи и не определяет причину.</p></div></aside>}
         </section>}
-        {(matches("настроение") || matches("тяжело") || matches("спокойно") || matches("хорошо")) && <section className="state-card state-mood" id="diary-mood"><div className="state-card-title"><span><Smile /></span><div><h2>Настроение</h2><p>Как вы ощущали себя большую часть дня?</p></div></div><div className="state-chips mood-chips">{moodOptions.map((item) => <button className={mood === item.value ? "selected" : ""} type="button" onClick={() => setMood(item.value)} key={item.value}><i><SymptomIcon label={item.label} /></i>{item.label}</button>)}</div></section>}
+        {allows("mood") && (matches("настроение") || matches("тяжело") || matches("спокойно") || matches("хорошо")) && <section className="state-card state-mood" id="diary-mood"><div className="state-card-title"><span><Smile /></span><div><h2>Настроение</h2><p>Как вы ощущали себя большую часть дня?</p></div></div><div className="state-chips mood-chips">{moodOptions.map((item) => <button className={mood === item.value ? "selected" : ""} type="button" onClick={() => setMood(item.value)} key={item.value}><i><SymptomIcon label={item.label} /></i>{item.label}</button>)}</div></section>}
         {visibleSymptomGroups.map((group) => { const Icon = group.icon; const options = normalizedQuery && matches(group.title) ? symptomGroups.find((item) => item.id === group.id)!.options : group.options; const selectedInGroup = group.options.filter((item) => symptoms.includes(item) && !emptyGroupOptions.includes(item)); return <section className={`state-card state-group ${group.tone}`} id={group.id === "symptoms" ? "diary-symptoms" : `diary-${group.id}`} key={group.id}><div className="state-card-title"><span><Icon /></span><div><h2>{group.title}</h2><p>{group.description}</p></div></div><div className="state-chips grouped-chips">{options.map((item) => <button className={symptoms.includes(item) ? "selected" : ""} type="button" onClick={() => toggleSymptom(item)} key={item}><i><SymptomIcon label={item} /></i>{item}</button>)}</div>{intensityGroupIds.has(group.id) && selectedInGroup.length > 0 && <div className="symptom-intensity-list"><h3>Интенсивность <small>необязательно</small></h3>{selectedInGroup.map((item) => <div key={item}><span>{item}</span><div>{([1, 2, 3] as const).map((level) => <button className={symptomIntensity[item] === level ? "selected" : ""} type="button" aria-label={`${item}: ${level === 1 ? "слабо" : level === 2 ? "средне" : "сильно"}`} onClick={() => setIntensity(item, level)} key={level}>{level === 1 ? "Слабо" : level === 2 ? "Средне" : "Сильно"}</button>)}</div></div>)}</div>}</section>; })}
-        {(matches("лекарства") || matches("препарат") || matches("таблетка")) && <section className="state-card medication-log-card" id="diary-medication">
+        {allows("medication") && (matches("лекарства") || matches("препарат") || matches("таблетка")) && <section className="state-card medication-log-card" id="diary-medication">
           <div className="state-card-title"><span><Pill /></span><div><h2>Лекарства</h2><p>Фиксируем только то, что вы уже решили принять или что назначил врач</p></div></div>
           <div className="medication-form-grid">
             <label><span>Название *</span><input value={medicationName} maxLength={120} placeholder="Как на упаковке" onChange={(event) => setMedicationName(event.target.value)} /></label>
             <label><span>Действующее вещество</span><input value={medicationIngredient} maxLength={120} placeholder="Если известно" onChange={(event) => setMedicationIngredient(event.target.value)} /></label>
             <label><span>Время</span><input type="time" value={medicationTime} onChange={(event) => setMedicationTime(event.target.value)} /></label>
-            <label><span>Причина</span><select value={medicationReason} onChange={(event) => setMedicationReason(event.target.value as MedicationReason)}>{Object.entries(MEDICATION_REASON_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+            <label><span>Причина</span><select value={visibleMedicationReasons.some(([value]) => value === medicationReason) ? medicationReason : "other"} onChange={(event) => setMedicationReason(event.target.value as MedicationReason)}>{visibleMedicationReasons.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
           </div>
           <label className="medication-prescribed"><input type="checkbox" checked={medicationPrescribed} onChange={(event) => setMedicationPrescribed(event.target.checked)} /><span>Назначено врачом</span></label>
           <button className="medication-add" type="button" disabled={!medicationName.trim()} onClick={addMedicationIntake}><Plus />Добавить приём</button>
@@ -252,9 +257,9 @@ function DiaryContent() {
             <label><span>Побочные эффекты</span><input value={intake.sideEffects ?? ""} maxLength={500} placeholder="Необязательно" onChange={(event) => updateMedication(intake.id, { sideEffects: event.target.value || undefined })} /></label>
           </article>)}</div>}
         </section>}
-        {(matches("сон") || matches("часы")) && <section className="state-card state-sleep" id="diary-sleep"><div className="state-card-title"><span><MoonStar /></span><div><h2>Сон</h2><p>Примерная продолжительность сна</p></div></div><div className="compact-sleep"><button type="button" onClick={() => setSleepHours(Math.max(3, (sleepHours ?? 8) - .5))}>−</button><strong>{sleepHours ?? "—"}<small> часов</small></strong><button type="button" onClick={() => setSleepHours(Math.min(12, (sleepHours ?? 8) + .5))}>+</button></div>{sleepHours !== undefined && <button className="track-clear-value" type="button" onClick={() => setSleepHours(undefined)}>Не сохранять сон</button>}</section>}
-        <section className="measurements-section" aria-labelledby="measurements-title">
-          <div className="measurements-heading"><div><h2 id="measurements-title">Измерения</h2><p>Вода, вес и базальная температура</p></div><BarChart3 /></div>
+        {allows("sleep") && (matches("сон") || matches("часы")) && <section className="state-card state-sleep" id="diary-sleep"><div className="state-card-title"><span><MoonStar /></span><div><h2>Сон</h2><p>Примерная продолжительность сна</p></div></div><div className="compact-sleep"><button type="button" onClick={() => setSleepHours(Math.max(3, (sleepHours ?? 8) - .5))}>−</button><strong>{sleepHours ?? "—"}<small> часов</small></strong><button type="button" onClick={() => setSleepHours(Math.min(12, (sleepHours ?? 8) + .5))}>+</button></div>{sleepHours !== undefined && <button className="track-clear-value" type="button" onClick={() => setSleepHours(undefined)}>Не сохранять сон</button>}</section>}
+        {allows("measurements") && <section className="measurements-section" id="diary-measurements" aria-labelledby="measurements-title">
+          <div className="measurements-heading"><div><h2 id="measurements-title">Измерения</h2><p>{modeDefinition.supportsBasalTemperature ? "Вода, вес и базальная температура" : "Вода и вес"}</p></div><BarChart3 /></div>
           <article className="measurement-card water-card">
             <div className="measurement-card-title"><span><GlassWater /></span><div><h3>Вода</h3><p>Ориентир по вашему весу</p></div></div>
             <div className="water-control"><button type="button" aria-label="Убавить 300 мл" onClick={() => setWaterMl((value) => Math.max(0, value - 300))}><Minus /></button><strong>{(waterMl / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}<small> / {(waterTarget / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} л</small></strong><button type="button" aria-label="Добавить 300 мл" onClick={() => setWaterMl((value) => Math.min(6000, value + 300))}><Plus /></button></div>
@@ -268,14 +273,14 @@ function DiaryContent() {
             <button className="measurement-chart-button" type="button" onClick={() => setOpenChart(openChart === "weightKg" ? null : "weightKg")}><BarChart3 />{openChart === "weightKg" ? "Скрыть диаграмму" : "Показать диаграмму"}</button>
             {openChart === "weightKg" && <MeasurementChart entries={profile?.entries ?? []} metric="weightKg" unit="кг" />}
           </article>
-          <article className="measurement-card">
+          {modeDefinition.supportsBasalTemperature && <article className="measurement-card">
             <div className="measurement-card-title"><span className="temperature"><Thermometer /></span><div><h3>Базальная температура</h3><p>После пробуждения, до подъёма</p></div></div>
             <label className="measurement-input"><input aria-label="Базальная температура" type="number" inputMode="decimal" min="34" max="42" step="0.01" value={basalTemperature} placeholder="Например, 36,55" onChange={(event) => setBasalTemperature(event.target.value === "" ? "" : Number(event.target.value))} /><span>°C</span></label>
             <button className="measurement-chart-button" type="button" onClick={() => setOpenChart(openChart === "basalTemperature" ? null : "basalTemperature")}><BarChart3 />{openChart === "basalTemperature" ? "Скрыть диаграмму" : "Показать диаграмму"}</button>
             {openChart === "basalTemperature" && <MeasurementChart entries={profile?.entries ?? []} metric="basalTemperature" unit="°C" />}
-          </article>
-        </section>
-        {(matches("заметка") || matches("текст")) && <section className="state-card state-notes" id="diary-notes"><div className="state-card-title"><span><FileText /></span><div><h2>Личная заметка</h2><p>Не попадёт в отчёт врачу без вашего выбора</p></div></div><textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} placeholder="Что ещё важно запомнить об этом дне?" /><small className="note-count">{notes.length}/500</small></section>}
+          </article>}
+        </section>}
+        {allows("notes") && (matches("заметка") || matches("текст")) && <section className="state-card state-notes" id="diary-notes"><div className="state-card-title"><span><FileText /></span><div><h2>Личная заметка</h2><p>Не попадёт в отчёт врачу без вашего выбора</p></div></div><textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} placeholder="Что ещё важно запомнить об этом дне?" /><small className="note-count">{notes.length}/500</small></section>}
         <div className="diary-save-row"><p>{saved ? <><Check /> Запись сохранена и будет использована в истории и аналитике</> : "Изменения сохранятся для выбранной даты"}</p><button className="button" type="button" onClick={save}><Save /> Сохранить</button></div>
       </div>
       <AppTabBar active="diary" />

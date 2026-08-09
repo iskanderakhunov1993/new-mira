@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Bell, Bug, CalendarClock, Check, ChevronRight, ClipboardCheck, Download, Droplets, Eye, FileHeart, HandHeart, Lightbulb, LogOut, Pill, ShieldCheck, Sparkles, Trash2, UserRound, X } from "lucide-react";
 import { clearHealthHistory, defaultNotificationPreferences, deleteLocalProfile, getAssessments, getProfile, MiraProfile, type NotificationPreferenceKey, saveProfile, setLifecycleMode, signOutAccount } from "@/lib/demo-session";
-import { lifecycleModeCopy, lifecycleModes, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleModeDefinition, lifecycleModeCopy, lifecycleModes, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import { PwaInstallAction } from "@/components/PwaInstallAction";
 import { TelegramLinkAction } from "@/components/TelegramLinkAction";
 
@@ -154,6 +154,7 @@ export default function ProfilePage() {
   };
 
   const entryCount = profile?.entries?.length ?? 0;
+  const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   return <main className="profile-page"><div className="profile-shell">
     <header className="profile-top"><Link href="/today" aria-label="Вернуться на главную"><ArrowLeft /></Link><div><small>Аккаунт</small><h1>Профиль</h1></div><span><UserRound /></span></header>
 
@@ -163,12 +164,12 @@ export default function ProfilePage() {
 
     <section className="profile-goal"><header><h2>Моя цель</h2></header><div>{[{ id: "understand", label: "Понимать цикл" }, { id: "wellbeing", label: "Самочувствие" }, { id: "pms", label: "Наблюдать ПМС" }].map((item) => <button className={goal === item.id ? "selected" : ""} type="button" onClick={() => void updateGoal(item.id)} key={item.id}>{item.label}</button>)}</div></section>
 
-    <section className="profile-section"><header><div><h2>Цикл</h2></div></header><div className="profile-fields"><label><span>Имя</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Как к вам обращаться" /></label><div><label><span>Длина цикла</span><select value={cycleLength} onChange={(event) => setCycleLength(Number(event.target.value))}>{Array.from({ length: 25 }, (_, index) => index + 21).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label><label><span>Длительность месячных</span><select value={periodLength} onChange={(event) => setPeriodLength(Number(event.target.value))}>{Array.from({ length: 9 }, (_, index) => index + 2).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label></div></div><button className={`profile-save ${saved ? "saved" : ""}`} onClick={updateProfile}>{saved ? <><Check />Сохранено</> : "Сохранить"}</button></section>
+    <section className="profile-section"><header><div><h2>{modeDefinition.supportsCycleForecast ? "Цикл" : "Профиль"}</h2></div></header><div className="profile-fields"><label><span>Имя</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Как к вам обращаться" /></label>{modeDefinition.supportsCycleForecast && <div><label><span>Длина цикла</span><select value={cycleLength} onChange={(event) => setCycleLength(Number(event.target.value))}>{Array.from({ length: 25 }, (_, index) => index + 21).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label><label><span>Длительность месячных</span><select value={periodLength} onChange={(event) => setPeriodLength(Number(event.target.value))}>{Array.from({ length: 9 }, (_, index) => index + 2).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label></div>}</div><button className={`profile-save ${saved ? "saved" : ""}`} onClick={updateProfile}>{saved ? <><Check />Сохранено</> : "Сохранить"}</button></section>
 
-    <section className="profile-section profile-list"><header><div><h2>Настройки</h2></div></header><button onClick={() => updatePreference("cycleForecasts")}><i><Eye /></i><span><strong>Прогнозы цикла</strong></span><b className={(profile?.preferences?.cycleForecasts ?? true) ? "on" : ""}><em /></b></button><button onClick={() => updatePreference("privateInsights")}><i><ShieldCheck /></i><span><strong>Приватные данные в инсайтах</strong><small>Интимные отметки учитываются только с разрешения</small></span><b className={(profile?.preferences?.privateInsights ?? false) ? "on" : ""}><em /></b></button><button onClick={restartSpotlight}><i><UserRound /></i><span><strong>Повторить знакомство</strong></span><ChevronRight /></button></section>
+    <section className="profile-section profile-list"><header><div><h2>Настройки</h2></div></header>{modeDefinition.supportsCycleForecast && <button onClick={() => updatePreference("cycleForecasts")}><i><Eye /></i><span><strong>Прогнозы цикла</strong></span><b className={(profile?.preferences?.cycleForecasts ?? true) ? "on" : ""}><em /></b></button>}<button onClick={() => updatePreference("privateInsights")}><i><ShieldCheck /></i><span><strong>Приватные данные в инсайтах</strong><small>Интимные отметки учитываются только с разрешения</small></span><b className={(profile?.preferences?.privateInsights ?? false) ? "on" : ""}><em /></b></button><button onClick={restartSpotlight}><i><UserRound /></i><span><strong>Повторить знакомство</strong></span><ChevronRight /></button></section>
 
     <section className="profile-section profile-list profile-notifications"><header><div><h2>Уведомления</h2><p>{notificationPermission === "granted" ? "Включены для этого устройства" : notificationPermission === "denied" ? "Разрешение отключено в браузере" : "Выберите только нужные напоминания"}</p></div>{notificationPermission === "granted" && <button type="button" className="profile-notification-test" onClick={sendNotificationTest}>Проверить</button>}</header>
-      {notificationItems.map(({ key, label, description, icon: Icon }) => {
+      {notificationItems.filter((item) => item.key !== "periodForecast" || modeDefinition.supportsCycleForecast).map(({ key, label, description, icon: Icon }) => {
         const enabled = profile?.preferences?.notifications?.[key] ?? false;
         return <button type="button" key={key} onClick={() => void updateNotification(key)}><i><Icon /></i><span><strong>{label}</strong><small>{description}</small></span><b className={enabled ? "on" : ""} aria-label={enabled ? "Включено" : "Выключено"}><em /></b></button>;
       })}
