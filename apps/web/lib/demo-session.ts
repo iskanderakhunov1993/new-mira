@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { evaluateAssessment, type AssessmentAnswers, type AssessmentType, type HealthAssessment } from "@/lib/domain/assessment";
 import { buildEntryReplacementPayload } from "@/lib/domain/entry-replacement";
+import type { HealthStage, HealthStageSource, LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import type { MedicationIntake } from "@/lib/domain/medication";
 
 export type MiraProfile = {
@@ -16,6 +17,10 @@ export type MiraProfile = {
   onboardingStep?: number;
   firstPromptDismissed?: boolean;
   spotlightStatus?: "pending" | "shown" | "skipped" | "completed";
+  lifecycle?: {
+    active?: HealthStage;
+    history: HealthStage[];
+  };
   entries?: CycleEntry[];
   assessments?: HealthAssessment[];
   preferences?: {
@@ -24,6 +29,7 @@ export type MiraProfile = {
     todayWidgets?: TodayWidget[];
     todayHiddenWidgets?: TodayWidget[];
     todayHiddenDate?: string;
+    notifications?: NotificationPreferences;
   };
   consents?: {
     healthData?: boolean;
@@ -35,6 +41,16 @@ export type MiraProfile = {
 };
 
 export type TodayWidget = "water" | "movement" | "plan" | "weight" | "temperature";
+export type NotificationPreferenceKey = "dailyCheckIn" | "periodForecast" | "medicationPlan" | "water" | "weeklySummary";
+export type NotificationPreferences = Record<NotificationPreferenceKey, boolean>;
+
+export const defaultNotificationPreferences: NotificationPreferences = {
+  dailyCheckIn: false,
+  periodForecast: false,
+  medicationPlan: false,
+  water: false,
+  weeklySummary: false,
+};
 
 export type CycleEntry = {
   date: string;
@@ -120,8 +136,24 @@ function buildLocalDemoProfile(): MiraProfile {
     periodLength: 4,
     entries,
     assessments: [],
-    preferences: { cycleForecasts: true, privateInsights: false, todayWidgets: ["water", "movement", "temperature", "weight", "plan"], todayHiddenWidgets: [] },
+    preferences: { cycleForecasts: true, privateInsights: false, todayWidgets: ["water", "movement", "temperature", "weight", "plan"], todayHiddenWidgets: [], notifications: defaultNotificationPreferences },
     consents: { healthData: true, privacyPolicy: true, sensitiveInsights: false },
+    lifecycle: {
+      active: {
+        id: "demo-stage-cycle",
+        kind: "cycle",
+        startedOn: localDate(starts.at(-1)!),
+        source: "migration",
+        confidence: "self_reported",
+      },
+      history: [{
+        id: "demo-stage-cycle",
+        kind: "cycle",
+        startedOn: localDate(starts.at(-1)!),
+        source: "migration",
+        confidence: "self_reported",
+      }],
+    },
   };
 }
 
@@ -189,6 +221,40 @@ export async function saveProfile(update: Partial<MiraProfile>): Promise<MiraPro
     body: JSON.stringify(profileOnly),
   }) as MiraProfile;
   return memoryProfile;
+}
+
+function previousLocalDate(date: string) {
+  const value = new Date(`${date}T12:00:00`);
+  value.setDate(value.getDate() - 1);
+  return value.toISOString().slice(0, 10);
+}
+
+export async function setLifecycleMode(kind: LifecycleMode, source: Extract<HealthStageSource, "onboarding" | "profile" | "confirmed_test" | "user_confirmation"> = "user_confirmation"): Promise<MiraProfile> {
+  const current = memoryProfile ?? await getProfile();
+  if (!current) throw new Error("Профиль не найден");
+  if (current.lifecycle?.active?.kind === kind) return current;
+
+  if (isLocalDemoMode()) {
+    const startedOn = localDate(0);
+    const previousActive = current.lifecycle?.active;
+    const history = [
+      {
+        id: `demo-stage-${kind}-${Date.now()}`,
+        kind,
+        startedOn,
+        source,
+        confidence: source === "confirmed_test" ? "confirmed" : "self_reported",
+      } satisfies HealthStage,
+      ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn) }] : current.lifecycle?.history ?? []),
+    ];
+    memoryProfile = { ...current, lifecycle: { active: history[0], history } };
+    return memoryProfile;
+  }
+
+  await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ kind, source }) });
+  const updated = await getProfile({ refresh: true });
+  if (!updated) throw new Error("Профиль не найден");
+  return updated;
 }
 
 export async function clearHealthHistory(): Promise<MiraProfile> {
@@ -351,6 +417,23 @@ export async function loginAccount(email: string, password: string): Promise<Mir
   if (!data.user?.email) throw new Error("Ошибка входа");
   memoryProfile = null;
   return (await getProfile({ refresh: true }))!;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+  });
+
+  if (error) throw new Error("Не удалось отправить письмо. Попробуйте ещё раз.");
+}
+
+export async function updateAccountPassword(password: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error("Не удалось обновить пароль. Возможно, срок действия ссылки истёк.");
+  memoryProfile = null;
+  await supabase.auth.signOut();
 }
 
 export async function registerAccount(

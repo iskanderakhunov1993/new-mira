@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import { UiKitShadcnShowcase } from "@/components/UiKitShadcnShowcase";
 import { UiKitShadcnCharts } from "@/components/UiKitShadcnCharts";
-import { symptomGroups, SymptomIcon } from "@/lib/symptom-catalog";
 
 export const metadata: Metadata = {
   title: "Mira UI Kit",
@@ -115,7 +114,7 @@ export default function UiKitPage() {
         <a href="#color">Цвет</a>
         <a href="#type">Типографика</a>
         <a href="#symbols">Символы</a>
-        <a href="#subsymptoms">Подсимптомы</a>
+        <Link href="/ui-kit/diary">Дневник</Link>
         <a href="#controls">System UI</a>
         <a href="#graphs">Графики</a>
         <a href="#widgets">Health widgets</a>
@@ -182,19 +181,11 @@ export default function UiKitPage() {
       </section>
 
       <section className="uik-section" id="subsymptoms">
-        <SectionTitle eyebrow="04 · Подсимптомы" text="Компактные пиктограммы для chips и быстрых отметок. Геометрия единая, а цвет закреплён за категорией — он не обозначает тяжесть состояния.">
-          Библиотека ежедневных отметок
+        <SectionTitle eyebrow="04 · Дневник" text="Ежедневные отметки вынесены в отдельный каталог: быстрые состояния, категории симптомов, тесты, лекарства и измерения.">
+          Компоненты дневника — отдельно
         </SectionTitle>
-        <div className="uik-subsymptom-groups">
-          {symptomGroups.map((group) => <section className={`tone-${group.uiTone}`} key={group.title}>
-            <header><h3>{group.title}</h3><span>{group.options.length} элементов</span></header>
-            <div>{group.options.map((label) => <article key={label}>
-              <button type="button" aria-label={label}><i><SymptomIcon label={label} /></i><strong>{label}</strong></button>
-              <code>{group.id}/{label.toLowerCase().replaceAll(" ", "-")}</code>
-            </article>)}</div>
-          </section>)}
-        </div>
-        <aside className="uik-subsymptom-rule"><CircleAlert /><p><strong>Правило безопасности</strong><span>Иконка помогает быстро найти отметку, но смысл всегда дублируется текстом. Интимные данные остаются отдельной приватной категорией.</span></p></aside>
+        <Link className="uik-diary-entry" href="/ui-kit/diary"><span><Smile /><Droplet /><Pill /></span><div><small>9 категорий · 100+ состояний</small><h3>Дневник и симптомы</h3><p>Рабочий каталог chips, быстрых отметок и health-контролов Mira.</p></div><ChevronRight /></Link>
+        <aside className="uik-subsymptom-rule"><CircleAlert /><p><strong>Один источник истины</strong><span>Каталог использует те же названия и иконки, что и реальный дневник. Изменения в списке автоматически отражаются в UI Kit.</span></p></aside>
       </section>
 
       <section className="uik-section" id="controls">

@@ -32,9 +32,14 @@ export async function PUT(request: Request, requestContext: { params: Promise<{ 
     symptomIntensity: payload.symptomIntensity === null ? Prisma.JsonNull : payload.symptomIntensity,
     medicationIntakes: payload.medicationIntakes === null ? Prisma.JsonNull : payload.medicationIntakes,
   };
+  const activeStage = await prisma.healthStage.findFirst({
+    where: { userId: current.user.id, endedOn: null },
+    orderBy: [{ startedOn: "desc" }, { createdAt: "desc" }],
+    select: { id: true },
+  });
   const entry = await prisma.entry.upsert({
     where: { userId_date: { userId: current.user.id, date: current.dateValue } },
-    create: { userId: current.user.id, date: current.dateValue, painLocations: [], painTypes: [], symptoms: [], ...data },
+    create: { userId: current.user.id, date: current.dateValue, healthStageId: activeStage?.id, painLocations: [], painTypes: [], symptoms: [], ...data },
     update: data,
   });
   return NextResponse.json(serializeEntry(entry));

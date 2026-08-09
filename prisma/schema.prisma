@@ -25,6 +25,7 @@ model Profile {
   todayWidgets       String[]  @default(["water", "movement", "temperature", "weight", "plan"]) @map("today_widgets")
   todayHiddenWidgets String[]  @default([]) @map("today_hidden_widgets")
   todayHiddenDate    DateTime? @db.Date @map("today_hidden_date")
+  notificationSettings Json?   @map("notification_settings")
   healthDataConsent  Boolean   @default(false)
   privacyConsent     Boolean   @default(false)
   sensitiveConsent   Boolean   @default(false)
@@ -41,6 +42,7 @@ model Profile {
   appSessions        AppSession[]
   accountLinkTokens  AccountLinkToken[]
   insightInteractions InsightInteraction[]
+  healthStages       HealthStage[]
 
   @@map("profiles")
 }
@@ -153,12 +155,32 @@ model Entry {
   weightKg           Float?
   basalTemperature   Float?
   notes              String?
+  healthStageId      String?  @map("health_stage_id")
+  healthStage        HealthStage? @relation(fields: [healthStageId], references: [id], onDelete: SetNull)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
   @@unique([userId, date])
   @@index([userId, date])
   @@map("entries")
+}
+
+model HealthStage {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id") @db.Uuid
+  profile    Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String
+  startedOn  DateTime @db.Date @map("started_on")
+  endedOn    DateTime? @db.Date @map("ended_on")
+  source     String
+  confidence String   @default("self_reported")
+  metadata   Json?
+  entries    Entry[]
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, endedOn, startedOn])
+  @@map("health_stages")
 }
 
 model ProductEvent {

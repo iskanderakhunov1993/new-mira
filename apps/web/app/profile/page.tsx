@@ -3,13 +3,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bug, Check, ChevronRight, Download, Eye, FileHeart, HandHeart, Lightbulb, LogOut, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
-import { clearHealthHistory, deleteLocalProfile, getAssessments, getProfile, MiraProfile, saveProfile, signOutAccount } from "@/lib/demo-session";
+import { ArrowLeft, Bell, Bug, CalendarClock, Check, ChevronRight, ClipboardCheck, Download, Droplets, Eye, FileHeart, HandHeart, Lightbulb, LogOut, Pill, ShieldCheck, Sparkles, Trash2, UserRound, X } from "lucide-react";
+import { clearHealthHistory, defaultNotificationPreferences, deleteLocalProfile, getAssessments, getProfile, MiraProfile, type NotificationPreferenceKey, saveProfile, setLifecycleMode, signOutAccount } from "@/lib/demo-session";
+import { lifecycleModeCopy, lifecycleModes, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import { PwaInstallAction } from "@/components/PwaInstallAction";
 import { TelegramLinkAction } from "@/components/TelegramLinkAction";
 
 type ConfirmAction = "history" | "account" | null;
 type SupportInfo = "bug" | "idea" | "donate" | null;
+
+const notificationItems: { key: NotificationPreferenceKey; label: string; description: string; icon: typeof Bell }[] = [
+  { key: "dailyCheckIn", label: "Ежедневная отметка", description: "Вечером — если хотите подвести итог дня", icon: ClipboardCheck },
+  { key: "periodForecast", label: "Прогноз месячных", description: "За 2 дня до ожидаемого начала", icon: CalendarClock },
+  { key: "medicationPlan", label: "Личный план лекарств", description: "Только для препаратов, которые вы добавили сами", icon: Pill },
+  { key: "water", label: "Вода", description: "Мягкое напоминание днём", icon: Droplets },
+  { key: "weeklySummary", label: "Недельная сводка", description: "Короткий итог ваших наблюдений", icon: Sparkles },
+];
 
 const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || process.env.NEXT_PUBLIC_LEGAL_OPERATOR_EMAIL?.trim() || "";
 const configuredDonationUrl = process.env.NEXT_PUBLIC_DONATION_URL?.trim() || "";
@@ -30,12 +39,20 @@ export default function ProfilePage() {
   const [periodLength, setPeriodLength] = useState(5);
   const [goal, setGoal] = useState("understand");
   const [saved, setSaved] = useState(false);
+  const [lifecycleMode, setLifecycleModeValue] = useState<LifecycleMode>("cycle");
+  const [pendingLifecycleMode, setPendingLifecycleMode] = useState<LifecycleMode | null>(null);
+  const [isSavingLifecycleMode, setIsSavingLifecycleMode] = useState(false);
+  const [lifecycleError, setLifecycleError] = useState("");
   const [confirming, setConfirming] = useState<ConfirmAction>(null);
   const [supportInfo, setSupportInfo] = useState<SupportInfo>(null);
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
+  const [notificationError, setNotificationError] = useState("");
 
   useEffect(() => {
     void getProfile().then((current) => {
-      setProfile(current); setName(current?.name ?? ""); setCycleLength(current?.cycleLength ?? 28); setPeriodLength(current?.periodLength ?? 5); setGoal(current?.goal ?? "understand");
+      setProfile(current); setName(current?.name ?? ""); setCycleLength(current?.cycleLength ?? 28); setPeriodLength(current?.periodLength ?? 5); setGoal(current?.goal ?? "understand"); setLifecycleModeValue(current?.lifecycle?.active?.kind ?? "cycle");
+      if ("Notification" in window) setNotificationPermission(Notification.permission);
+      else setNotificationPermission("unsupported");
     }).catch(() => setProfile(null));
   }, []);
 
@@ -54,6 +71,48 @@ export default function ProfilePage() {
     setGoal(nextGoal);
     const updated = await saveProfile({ goal: nextGoal });
     setProfile(updated);
+  }
+
+  async function updateNotification(key: NotificationPreferenceKey) {
+    setNotificationError("");
+    const current = { ...defaultNotificationPreferences, ...profile?.preferences?.notifications };
+    const enabled = !current[key];
+    if (enabled) {
+      if (!("Notification" in window)) {
+        setNotificationPermission("unsupported");
+        setNotificationError("На этом устройстве уведомления PWA не поддерживаются.");
+        return;
+      }
+      const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+      setNotificationPermission(permission);
+      if (permission !== "granted") {
+        setNotificationError("Разрешите уведомления для Mira в настройках браузера или устройства.");
+        return;
+      }
+    }
+    const updated = await saveProfile({ preferences: { ...profile?.preferences, notifications: { ...current, [key]: enabled } } });
+    setProfile(updated);
+  }
+
+  function sendNotificationTest() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    new Notification("Mira", { body: "Уведомления включены. Вы можете изменить их в профиле.", icon: "/icons/mira-icon.svg" });
+  }
+
+  async function confirmLifecycleMode() {
+    if (!pendingLifecycleMode) return;
+    setIsSavingLifecycleMode(true);
+    setLifecycleError("");
+    try {
+      const updated = await setLifecycleMode(pendingLifecycleMode, "profile");
+      setProfile(updated);
+      setLifecycleModeValue(pendingLifecycleMode);
+      setPendingLifecycleMode(null);
+    } catch {
+      setLifecycleError("Не удалось изменить режим. Проверьте соединение и повторите попытку.");
+    } finally {
+      setIsSavingLifecycleMode(false);
+    }
   }
 
   async function exportData() {
@@ -100,11 +159,22 @@ export default function ProfilePage() {
 
     <section className="profile-identity"><span>{(profile?.name ?? profile?.email ?? "M").slice(0, 1).toUpperCase()}</span><div><h2>{profile?.name || "Пользователь Mira"}</h2><p>{profile ? (profile.email || "Telegram Mini App") : "Профиль загружается"}</p></div><ShieldCheck /></section>
 
+    <section className="profile-goal profile-stage"><header><small>Мой период жизни</small><h2>{lifecycleModeCopy[lifecycleMode].label}</h2><p>История и отметки сохранятся при смене режима.</p></header><div>{lifecycleModes.map((mode) => <button className={lifecycleMode === mode ? "selected" : ""} type="button" onClick={() => mode !== lifecycleMode && setPendingLifecycleMode(mode)} key={mode}>{lifecycleModeCopy[mode].shortLabel}</button>)}</div></section>
+
     <section className="profile-goal"><header><h2>Моя цель</h2></header><div>{[{ id: "understand", label: "Понимать цикл" }, { id: "wellbeing", label: "Самочувствие" }, { id: "pms", label: "Наблюдать ПМС" }].map((item) => <button className={goal === item.id ? "selected" : ""} type="button" onClick={() => void updateGoal(item.id)} key={item.id}>{item.label}</button>)}</div></section>
 
     <section className="profile-section"><header><div><h2>Цикл</h2></div></header><div className="profile-fields"><label><span>Имя</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Как к вам обращаться" /></label><div><label><span>Длина цикла</span><select value={cycleLength} onChange={(event) => setCycleLength(Number(event.target.value))}>{Array.from({ length: 25 }, (_, index) => index + 21).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label><label><span>Длительность месячных</span><select value={periodLength} onChange={(event) => setPeriodLength(Number(event.target.value))}>{Array.from({ length: 9 }, (_, index) => index + 2).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label></div></div><button className={`profile-save ${saved ? "saved" : ""}`} onClick={updateProfile}>{saved ? <><Check />Сохранено</> : "Сохранить"}</button></section>
 
     <section className="profile-section profile-list"><header><div><h2>Настройки</h2></div></header><button onClick={() => updatePreference("cycleForecasts")}><i><Eye /></i><span><strong>Прогнозы цикла</strong></span><b className={(profile?.preferences?.cycleForecasts ?? true) ? "on" : ""}><em /></b></button><button onClick={() => updatePreference("privateInsights")}><i><ShieldCheck /></i><span><strong>Приватные данные в инсайтах</strong><small>Интимные отметки учитываются только с разрешения</small></span><b className={(profile?.preferences?.privateInsights ?? false) ? "on" : ""}><em /></b></button><button onClick={restartSpotlight}><i><UserRound /></i><span><strong>Повторить знакомство</strong></span><ChevronRight /></button></section>
+
+    <section className="profile-section profile-list profile-notifications"><header><div><h2>Уведомления</h2><p>{notificationPermission === "granted" ? "Включены для этого устройства" : notificationPermission === "denied" ? "Разрешение отключено в браузере" : "Выберите только нужные напоминания"}</p></div>{notificationPermission === "granted" && <button type="button" className="profile-notification-test" onClick={sendNotificationTest}>Проверить</button>}</header>
+      {notificationItems.map(({ key, label, description, icon: Icon }) => {
+        const enabled = profile?.preferences?.notifications?.[key] ?? false;
+        return <button type="button" key={key} onClick={() => void updateNotification(key)}><i><Icon /></i><span><strong>{label}</strong><small>{description}</small></span><b className={enabled ? "on" : ""} aria-label={enabled ? "Включено" : "Выключено"}><em /></b></button>;
+      })}
+      {notificationError && <p className="profile-notification-error" role="alert">{notificationError}</p>}
+      <p className="profile-notification-note">Mira не отправляет медицинские назначения. Доставку в фоне подключим после настройки защищённого Web Push.</p>
+    </section>
 
     <section className="profile-section profile-list profile-install"><header><div><h2>Приложение</h2></div></header><PwaInstallAction /><TelegramLinkAction /></section>
 
@@ -125,5 +195,6 @@ export default function ProfilePage() {
   </div>
 
   {confirming && <div className="profile-confirm-backdrop" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="confirm-title"><span><Trash2 /></span><h2 id="confirm-title">{confirming === "history" ? "Очистить историю?" : "Удалить профиль?"}</h2><p>{confirming === "history" ? `Будут удалены ${entryCount} отметок: месячные, симптомы, боль, настроение и заметки. Данные профиля сохранятся.` : "Будут удалены профиль, настройки и вся история здоровья из базы Mira. Отменить действие после удаления нельзя."}</p><button className="confirm-delete" onClick={confirmAction}>{confirming === "history" ? "Очистить историю" : "Удалить всё"}</button><button className="confirm-cancel" onClick={() => setConfirming(null)}>Отмена</button></section></div>}
+  {pendingLifecycleMode && <div className="profile-confirm-backdrop" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="lifecycle-title"><span><Sparkles /></span><h2 id="lifecycle-title">Перейти в режим «{lifecycleModeCopy[pendingLifecycleMode].shortLabel}»?</h2><p>{lifecycleModeCopy[pendingLifecycleMode].description} История цикла, дневник и отчёты останутся в Mira.</p>{lifecycleError && <p className="form-error" role="alert">{lifecycleError}</p>}<button className="confirm-lifecycle" disabled={isSavingLifecycleMode} onClick={() => void confirmLifecycleMode()}>{isSavingLifecycleMode ? "Сохраняем…" : "Продолжить"}</button><button className="confirm-cancel" disabled={isSavingLifecycleMode} onClick={() => { setLifecycleError(""); setPendingLifecycleMode(null); }}>Отмена</button></section></div>}
   </main>;
 }

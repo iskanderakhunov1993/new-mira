@@ -1,34 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import {
   ArrowRight,
-  BarChart3,
-  BatteryMedium,
   CalendarDays,
+  ChartNoAxesCombined,
   Check,
-  ChevronRight,
-  CircleUserRound,
-  ClipboardList,
-  CloudSun,
-  Download,
-  FileHeart,
+  FileText,
   HeartPulse,
   LockKeyhole,
-  MessageCircleHeart,
   MoonStar,
-  Pill,
   ShieldCheck,
-  Sparkles,
-  Stethoscope,
-  Trash2,
 } from "lucide-react";
 import { LandingMotion } from "@/components/LandingMotion";
 import { LandingMobileMenu } from "@/components/LandingMobileMenu";
-import { LandingTrackerDemo } from "@/components/LandingTrackerDemo";
 import { PublicPageView, RegisterCta } from "@/components/PublicProductAnalytics";
 
 export const metadata: Metadata = {
-  title: "Mira — трекер менструального цикла и самочувствия",
-  description: "Отслеживайте цикл, симптомы, настроение и самочувствие. Замечайте изменения и сохраняйте понятную историю наблюдений для себя и врача.",
+  title: "Mira — бережный трекер женского здоровья",
+  description: "Отмечайте цикл и самочувствие, замечайте личные закономерности и сохраняйте понятную историю для себя и врача.",
   openGraph: {
     title: "Mira — слушай себя",
     description: "Бережный трекер цикла, самочувствия и личных наблюдений.",
@@ -37,25 +25,12 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f7f4ee" };
-
-const principles = [
-  { icon: ClipboardList, title: "Простые ежедневные отметки", text: "Сохраняйте только то, что важно сегодня." },
-  { icon: BarChart3, title: "Понятная аналитика", text: "Факты и повторения без сложных медицинских выводов." },
-  { icon: ShieldCheck, title: "Контроль над данными", text: "Скачивайте историю и управляйте сохранёнными записями." },
-];
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f7f2fa" };
 
 const steps = [
-  ["01", "Отмечайте состояние за минуту", "Цикл, боль, энергия, настроение, сон и лекарства — в одном дневнике."],
-  ["02", "Наблюдайте изменения", "Mira показывает повторения только тогда, когда для сравнения достаточно ваших отметок."],
-  ["03", "Готовьтесь к разговору с врачом", "Соберите нужный период в аккуратную сводку без попыток поставить диагноз."],
-];
-
-const analytics = [
-  ["Средняя длина", "28 дней", "4 завершённых цикла"],
-  ["Колебания", "26–31 день", "Ваш фактический диапазон"],
-  ["Менструация", "4–5 дней", "По сохранённым отметкам"],
-  ["Частый симптом", "Головная боль", "3 отметки за 2 цикла"],
+  ["01", "Отмечайте важное", "Цикл, настроение, сон, боль или лекарства — только то, что действительно относится к вашему дню."],
+  ["02", "Видьте взаимосвязи", "Mira сопоставляет ваши записи, когда для сравнения накопилось достаточно данных."],
+  ["03", "Возвращайтесь к фактам", "История помогает вспомнить динамику и подготовить вопросы для разговора с врачом."],
 ];
 
 function Logo() {
@@ -74,15 +49,14 @@ function Header() {
       <div className="ml-shell ml-header-inner">
         <Logo />
         <nav className="ml-desktop-nav" aria-label="Основная навигация">
-          <a href="#features">Возможности</a>
-          <a href="#how">Как работает</a>
-          <a href="#analytics">Аналитика</a>
+          <a href="#how">Как это работает</a>
+          <a href="#signals">Наблюдения</a>
           <a href="#doctor">Для врача</a>
-          <a href="#privacy">Безопасность</a>
+          <a href="#privacy">Конфиденциальность</a>
         </nav>
         <div className="ml-header-actions">
           <a className="ml-login" href="/login">Войти</a>
-          <RegisterCta className="ml-button ml-button-small">Попробовать бесплатно</RegisterCta>
+          <RegisterCta className="ml-button ml-button-small">Начать</RegisterCta>
         </div>
         <LandingMobileMenu />
       </div>
@@ -90,54 +64,27 @@ function Header() {
   );
 }
 
-function PhoneMockup() {
+function TodayPreview() {
   return (
-    <div className="ml-phone-stage" aria-label="Демонстрация главного экрана Mira">
-      <div className="ml-phone">
-        <div className="ml-phone-status"><span>9:41</span><i /><span>● ◒</span></div>
-        <div className="ml-phone-head"><div><small>Сегодня</small><strong>18 июля</strong></div><CircleUserRound /></div>
-        <div className="ml-phase-card">
-          <div className="ml-cycle-ring"><div><strong>18</strong><span>день цикла</span></div></div>
-          <div><small>Следующие месячные</small><strong>примерно через 10 дней</strong><p>Прогноз ±3 дня</p></div>
-        </div>
-        <div className="ml-phone-metrics">
-          <article><BatteryMedium /><span>Энергия</span><strong>Средняя</strong></article>
-          <article><CloudSun /><span>Настроение</span><strong>Спокойное</strong></article>
-          <article><HeartPulse /><span>Симптомы</span><strong>1 отметка</strong></article>
-        </div>
-        <div className="ml-phone-tip"><Sparkles /><div><small>Рекомендация дня</small><strong>Запишите, как меняется энергия к вечеру</strong></div></div>
+    <div className="ml-today-preview" aria-label="Пример экрана Mira: день цикла и краткая отметка">
+      <header><span>Сегодня: день 18</span><small>Информационный пример</small></header>
+      <div className="ml-cycle-line" aria-hidden="true">
+        {Array.from({ length: 16 }, (_, index) => <i className={index === 8 ? "is-current" : index < 5 ? "is-period" : ""} key={index} />)}
       </div>
-      <div className="ml-phone-note ml-note-top"><Check /><span><small>Дневник</small><strong>Отметка сохранена</strong></span></div>
-      <div className="ml-phone-note ml-note-bottom"><ShieldCheck /><span><small>Приватность</small><strong>Данные принадлежат вам</strong></span></div>
+      <div className="ml-cycle-labels"><span>1</span><b>18</b><span>28</span></div>
+      <article><span><MoonStar /></span><div><strong>Фертильное окно</strong><p>Прислушивайтесь к себе и отмечайте изменения, если они есть.</p></div></article>
     </div>
   );
 }
 
-function AnalyticsPreview() {
+function ReportPreview() {
   return (
-    <div className="ml-analytics-preview">
-      <header><div><small>Личная динамика</small><strong>Последние 4 цикла</strong></div><span>Демо</span></header>
-      <div className="ml-chart" role="img" aria-label="Пример графика длины четырёх циклов: 28, 31, 28 и 26 дней">
-        <svg viewBox="0 0 640 250" aria-hidden="true">
-          <path className="ml-chart-grid" d="M30 42H610M30 96H610M30 150H610M30 204H610" />
-          <path className="ml-chart-area" d="M52 147 C135 130 155 54 235 72 S352 166 428 132 S526 180 588 188 L588 204 L52 204 Z" />
-          <path className="ml-chart-line" d="M52 147 C135 130 155 54 235 72 S352 166 428 132 S526 180 588 188" />
-          {[["52", "147"], ["235", "72"], ["428", "132"], ["588", "188"]].map(([cx, cy]) => <circle cx={cx} cy={cy} r="8" key={cx} />)}
-        </svg>
-        <div><span>28 дней</span><span>31 день</span><span>28 дней</span><span>26 дней</span></div>
-      </div>
-      <p><Sparkles /> Последний цикл короче трёх предыдущих. Это наблюдение по вашей истории, а не медицинская оценка.</p>
-    </div>
-  );
-}
-
-function DoctorReportPreview() {
-  return (
-    <div className="ml-report-preview" aria-label="Демонстрационный пример отчёта для врача">
-      <header><div><span><FileHeart /></span><div><small>Сводка наблюдений</small><strong>Май — июль 2026</strong></div></div><b>Mira</b></header>
-      <div className="ml-report-metrics"><span><small>Циклы</small><strong>4</strong></span><span><small>Диапазон</small><strong>26–31</strong></span><span><small>Месячные</small><strong>4–5 дней</strong></span></div>
-      <section><strong>Что войдёт в отчёт</strong><ul><li><Check /> История и длительность циклов</li><li><Check /> Интенсивность и симптомы</li><li><Check /> Лекарства и оценка эффекта</li><li><Check /> Выбранные пользователем заметки</li></ul></section>
-      <footer><ShieldCheck /><span>Отчёт помогает вспомнить факты, но не заменяет консультацию и медицинскую документацию.</span></footer>
+    <div className="ml-report-preview" aria-label="Пример отчёта Mira для разговора с врачом">
+      <header><div><small>Mira</small><strong>Сводка наблюдений</strong></div><FileText /></header>
+      <p>10 июля — 9 августа 2026</p>
+      <dl><div><dt>Длина цикла</dt><dd>28 дней</dd></div><div><dt>Менструация</dt><dd>4–5 дней</dd></div><div><dt>Записей</dt><dd>19</dd></div></dl>
+      <div className="ml-report-chart" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
+      <small>Отчёт основан на выбранных вами записях.</small>
     </div>
   );
 }
@@ -152,61 +99,49 @@ export default function LandingPage() {
       <section className="ml-hero ml-shell" aria-labelledby="ml-hero-title">
         <div className="ml-hero-copy">
           <span className="ml-kicker"><HeartPulse /> Бережный трекер женского здоровья</span>
-          <h1 id="ml-hero-title">Понимай свой цикл.<br /><em>Слушай себя.</em></h1>
-          <p>Mira помогает отслеживать цикл, замечать изменения в самочувствии и готовить понятные данные для разговора с врачом.</p>
-          <div className="ml-hero-actions">
-            <RegisterCta className="ml-button">Начать бесплатно <ArrowRight /></RegisterCta>
-            <a className="ml-button-secondary" href="#features">Посмотреть возможности <ChevronRight /></a>
-          </div>
-          <span className="ml-private-note"><LockKeyhole /> Без рекламы. Данные принадлежат вам.</span>
+          <h1 id="ml-hero-title">Ваше самочувствие —<br /><em>в понятном контексте.</em></h1>
+          <p>Отмечайте важное в своём ритме. Mira бережно собирает историю, чтобы вы могли замечать изменения со временем.</p>
+          <div className="ml-hero-actions"><RegisterCta className="ml-button">Начать с Mira <ArrowRight /></RegisterCta></div>
+          <span className="ml-private-note"><LockKeyhole /> Информационный сервис. Не заменяет врача.</span>
         </div>
-        <PhoneMockup />
+        <TodayPreview />
       </section>
 
-      <section className="ml-trust ml-shell" aria-label="Принципы Mira">
-        {principles.map(({ icon: Icon, title, text }) => <article key={title}><span><Icon /></span><div><strong>{title}</strong><p>{text}</p></div></article>)}
+      <section className="ml-trust ml-shell" aria-label="Три принципа Mira">
+        <article><span><CalendarDays /></span><div><strong>Ваш ритм</strong><p>Отмечайте столько, сколько нужно именно вам.</p></div></article>
+        <article><span><ChartNoAxesCombined /></span><div><strong>Личные наблюдения</strong><p>Выводы появляются только при достаточном числе записей.</p></div></article>
+        <article><span><ShieldCheck /></span><div><strong>Контроль у вас</strong><p>Вы решаете, что хранить, выгружать и с кем делиться.</p></div></article>
       </section>
 
       <section className="ml-section ml-how ml-shell" id="how" data-reveal>
-        <div className="ml-section-heading"><span>Как работает Mira</span><h2>Одна минута сегодня.<br />Больше ясности со временем.</h2><p>Простой ежедневный ритуал превращается в историю, которую легче понять и обсудить.</p></div>
+        <div className="ml-section-heading"><span>Как это работает</span><h2>Три шага к лучшему пониманию себя</h2><p>Не нужно заполнять длинные анкеты: начните с одной короткой отметки в день.</p></div>
         <ol>{steps.map(([index, title, text]) => <li key={index}><span>{index}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ol>
       </section>
 
-      <section className="ml-feature-section ml-shell" id="features" data-reveal>
-        <div className="ml-feature-copy"><span className="ml-section-label">Ежедневный трекинг</span><h2>Важное — без длинных анкет</h2><p>Интерактивный пример показывает, как быстро можно отметить состояние. Данные в демо не сохраняются.</p><ul><li><Check /> Удобно одной рукой</li><li><Check /> Можно заполнить только нужное</li><li><Check /> Никаких оценок «правильно» или «неправильно»</li></ul></div>
-        <LandingTrackerDemo />
-      </section>
-
-      <section className="ml-analytics ml-shell" id="analytics" data-reveal>
-        <div className="ml-section-heading"><span>Аналитика без сложных графиков</span><h2>Не просто цифры —<br />то, что повторяется.</h2><p>Mira помогает увидеть изменения и подготовить вопросы. Причины симптомов и диагнозы определяет врач.</p></div>
-        <div className="ml-analytics-layout">
-          <div className="ml-analytics-cards">{analytics.map(([title, value, note]) => <article key={title}><small>{title}</small><strong>{value}</strong><span>{note}</span></article>)}</div>
-          <AnalyticsPreview />
+      <section className="ml-signals ml-shell" id="signals" data-reveal>
+        <div className="ml-section-heading"><span>Личные наблюдения</span><h2>Что Mira помогает замечать</h2><p>Это не диагнозы и не назначения — только понятный контекст для вашего самочувствия.</p></div>
+        <div className="ml-signal-grid">
+          <article><span><HeartPulse /></span><strong>Изменения энергии</strong><p>Когда усталость или ресурс повторяются в похожие дни цикла.</p></article>
+          <article><span><ChartNoAxesCombined /></span><strong>Динамику симптомов</strong><p>Какие отметки встречаются чаще и как меняется их интенсивность.</p></article>
+          <article><span><MoonStar /></span><strong>Сон и восстановление</strong><p>Как отдых соотносится с вашим настроением и самочувствием.</p></article>
         </div>
-      </section>
-
-      <section className="ml-personal-day ml-shell" data-reveal>
-        <div className="ml-day-visual"><span><CalendarDays /></span><strong>18</strong><small>день цикла</small><i>Информационный пример</i></div>
-        <div className="ml-day-copy"><span className="ml-section-label">Персональный день</span><h2>Контекст, который помогает решить, что отметить сегодня</h2><ul><li><BatteryMedium /><span><strong>Энергия может быть ниже обычного</strong><small>Сравнение с вашими предыдущими отметками</small></span></li><li><MessageCircleHeart /><span><strong>Вчера отмечалась головная боль</strong><small>Можно продолжить наблюдение сегодня</small></span></li><li><Pill /><span><strong>Не забудьте записать приём лекарства</strong><small>Только если вы уже принимаете его по своему плану</small></span></li><li><Stethoscope /><span><strong>Сильная или необычная боль</strong><small>Обратитесь за медицинской помощью</small></span></li></ul><p>Рекомендации носят информационный характер и не являются назначением.</p></div>
-      </section>
-
-      <section className="ml-doctor ml-shell" id="doctor" data-reveal>
-        <div className="ml-doctor-copy"><span className="ml-section-label">Отчёт для врача</span><h2>Приходите не с воспоминаниями, а с аккуратно собранной историей</h2><p>Выберите период и категории данных. Mira соберёт фактические отметки в понятную сводку — без предположений о диагнозе.</p><a className="ml-button-secondary" href="/analytics/report">Посмотреть пример отчёта <ArrowRight /></a></div>
-        <DoctorReportPreview />
       </section>
 
       <section className="ml-privacy ml-shell" id="privacy" data-reveal>
         <div className="ml-privacy-symbol"><ShieldCheck /></div>
-        <div><span className="ml-section-label">Конфиденциальность — основа</span><h2>Личная история остаётся под вашим контролем</h2><p>Доступ защищён аккаунтом. Mira не показывает рекламу и не продаёт личные данные. В профиле можно скачать историю, очистить записи или удалить аккаунт.</p><div className="ml-privacy-grid"><span><LockKeyhole /> Защита чувствительных данных</span><span><Download /> Выгрузка истории</span><span><Trash2 /> Удаление данных</span><span><ShieldCheck /> Понятные настройки</span></div><a href="/privacy">Подробнее о конфиденциальности <ArrowRight /></a></div>
+        <div><span className="ml-section-label">Ваша история — ваша</span><h2>Только вы решаете, что хранить и чем делиться</h2><p>В профиле можно выбрать данные для выгрузки, очистить отдельные записи или удалить аккаунт.</p><a href="/privacy">Подробнее о конфиденциальности <ArrowRight /></a></div>
+      </section>
+
+      <section className="ml-doctor ml-shell" id="doctor" data-reveal>
+        <div className="ml-doctor-copy"><span className="ml-section-label">Отчёт для разговора с врачом</span><h2>Приходите не с воспоминаниями, а с аккуратной историей</h2><p>Выберите период и категории записей. Mira соберёт фактические данные в структурированную сводку.</p><ul><li><Check /> Выбранный период</li><li><Check /> Симптомы и самочувствие</li><li><Check /> Ваши заметки</li></ul><a className="ml-button-secondary" href="/analytics/report">Посмотреть пример отчёта <ArrowRight /></a></div>
+        <ReportPreview />
       </section>
 
       <section className="ml-final ml-shell" data-reveal>
-        <span><MoonStar /></span><h2>Начните лучше понимать своё самочувствие</h2><p>Одна минута в день помогает сохранить историю, которую легко забыть.</p><RegisterCta className="ml-button">Начать бесплатно <ArrowRight /></RegisterCta><small>Mira не ставит диагнозы и не заменяет врача.</small>
+        <span><MoonStar /></span><h2>Будьте ближе к себе каждый день</h2><p>Mira рядом, чтобы бережно поддержать этот путь наблюдений.</p><RegisterCta className="ml-button">Начать с Mira <ArrowRight /></RegisterCta><small>Mira не ставит диагнозы и не заменяет консультацию врача.</small>
       </section>
 
-      <footer className="ml-footer">
-        <div className="ml-shell ml-footer-inner"><div><Logo /><p>Бережный дневник цикла и самочувствия.<br />Информационный сервис 18+.</p></div><nav aria-label="Навигация в подвале"><a href="#features">Возможности</a><a href="/privacy">Конфиденциальность</a><a href="/terms">Условия использования</a><a href="/privacy#operator">Связаться с нами</a></nav><p>Mira не является медицинской услугой, методом контрацепции и не заменяет консультацию врача.<br />© 2026 Mira</p></div>
-      </footer>
+      <footer className="ml-footer"><div className="ml-shell ml-footer-inner"><div><Logo /><p>Бережный дневник цикла и самочувствия.<br />Информационный сервис 18+.</p></div><nav aria-label="Навигация в подвале"><a href="#how">Как это работает</a><a href="#signals">Наблюдения</a><a href="/privacy">Конфиденциальность</a><a href="/terms">Условия использования</a></nav><p>© 2026 Mira</p></div></footer>
     </main>
   );
 }
