@@ -65,7 +65,7 @@ final result: passed
 # Design QA — Landing, «Gentle Companion»
 
 - Source / design target: `/Users/iskander/.codex/generated_images/019f95ee-5b56-75c1-9e9d-2f5cc1f1ec99/exec-475c7818-1b48-4e2a-ae03-ba4f6919a705.png`
-- Implementation screenshot: `/Users/iskander/Documents/мира/artifacts/landing-implementation.png`
+- Implementation screenshot: captured in the in-app browser during this QA pass (temporary artifact deliberately excluded from Git).
 - Route: `http://127.0.0.1:3000/`
 
 ## Checked
