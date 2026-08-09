@@ -17,6 +17,7 @@ import { calculateCycle } from "@/lib/domain/cycle-engine";
 import { cyclePhaseForDate } from "@/lib/domain/cycle-phase";
 import { buildTodayCards, type TodayCard } from "@/lib/domain/today-cards";
 import { buildDailyRecommendations } from "@/lib/domain/daily-recommendations";
+import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 
 const monthNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const weekdayNames = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
@@ -120,26 +121,26 @@ export default function TodayPage() {
     actualTodayCards.find((card) => card.kind === "article")!,
   ] : actualTodayCards;
   const greeting = `${greetingForHour(today.getHours())}${profile?.name ? `, ${profile.name}` : ""}`;
+  const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
+  const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
 
   return (
     <main className="app-page flo-inspired-page today-compact-page">
       <div className="app-shell">
         <header className="app-top today-greeting-header"><Link className="app-top-action" href="/profile" aria-label="Профиль"><CircleUserRound /></Link><div><small>{greeting}</small><h1>{weekdayNames[today.getDay()]}, {today.getDate()} {monthNames[today.getMonth()]}</h1></div><Link className="app-top-action" href="/calendar" aria-label="Календарь"><CalendarDays /></Link></header>
-        <section className="app-week" aria-label="Дни недели">{dates.map((date, index) => { const key = date.toISOString().slice(0, 10); const hasPeriod = profile?.entries?.some((entry) => entry.date === key && entry.period); const phase = cyclePhaseForDate({ entries: profile?.entries ?? [], lastPeriod: profile?.lastPeriod, cycleLength: profile?.cycleLength, periodLength: profile?.periodLength, date: key }); return <Link aria-label={`Открыть ${date.getDate()} ${monthNames[date.getMonth()]} в календаре`} className={`${index === 3 ? "active" : ""} ${hasPeriod ? "has-period" : ""} ${phase ? `phase-${phase}` : ""}`} href={`/calendar?date=${key}`} key={key}><small>{["ВС", "ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"][date.getDay()]}</small><span>{date.getDate()}</span></Link>; })}</section>
+        {modeDefinition.supportsCycleForecast && <section className="app-week" aria-label="Дни недели">{dates.map((date, index) => { const key = date.toISOString().slice(0, 10); const hasPeriod = profile?.entries?.some((entry) => entry.date === key && entry.period); const phase = cyclePhaseForDate({ entries: profile?.entries ?? [], lastPeriod: profile?.lastPeriod, cycleLength: profile?.cycleLength, periodLength: profile?.periodLength, date: key }); return <Link aria-label={`Открыть ${date.getDate()} ${monthNames[date.getMonth()]} в календаре`} className={`${index === 3 ? "active" : ""} ${hasPeriod ? "has-period" : ""} ${phase ? `phase-${phase}` : ""}`} href={`/calendar?date=${key}`} key={key}><small>{["ВС", "ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"][date.getDay()]}</small><span>{date.getDate()}</span></Link>; })}</section>}
         <section className="flo-cycle-hero">
           <div className="flo-orb flo-orb-one" />
           <div className="flo-orb flo-orb-two" />
-          <p>{!cycle.hasCycleStart ? "Первый прогноз" : cycle.active ? "Месячные идут" : cycle.until < 0 ? "Предполагаемая задержка" : cycle.until === 0 ? "Возможное начало месячных" : "Месячные примерно через"}</p>
-          <h2>{!cycle.hasCycleStart ? <>пока <span>без дат</span></> : cycle.active ? <>{cycle.periodDay} <span>{dayWord(cycle.periodDay)}</span></> : cycle.until < 0 ? <>{Math.abs(cycle.until)} <span>{dayWord(Math.abs(cycle.until))}</span></> : cycle.until === 0 ? "сегодня" : <>{cycle.until} <span>{dayWord(cycle.until)}</span></>}</h2>
-          <div className="fertility-copy">
-            <strong>{!cycle.hasCycleStart ? "Отметьте первый день месячных" : cycle.active ? "Фактическая продолжительность" : cycle.expectedStart ? `Ожидаемое начало: ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(new Date(`${cycle.expectedStart}T12:00:00`))}` : "Отметьте начало месячных"}</strong>
-            <span>{!cycle.hasCycleStart ? "После первой отметки Mira рассчитает ориентировочные даты" : cycle.active ? `${cycle.day}-й день цикла` : `${cycle.day}-й день цикла · прогноз ±${cycle.uncertaintyDays} ${dayWord(cycle.uncertaintyDays)}`}</span>
-          </div>
+          {modeDefinition.supportsCycleForecast ? <><p>{!cycle.hasCycleStart ? "Первый прогноз" : cycle.active ? "Месячные идут" : cycle.until < 0 ? "Предполагаемая задержка" : cycle.until === 0 ? "Возможное начало месячных" : "Месячные примерно через"}</p><h2>{!cycle.hasCycleStart ? <>пока <span>без дат</span></> : cycle.active ? <>{cycle.periodDay} <span>{dayWord(cycle.periodDay)}</span></> : cycle.until < 0 ? <>{Math.abs(cycle.until)} <span>{dayWord(Math.abs(cycle.until))}</span></> : cycle.until === 0 ? "сегодня" : <>{cycle.until} <span>{dayWord(cycle.until)}</span></>}</h2><div className="fertility-copy"><strong>{!cycle.hasCycleStart ? "Отметьте первый день месячных" : cycle.active ? "Фактическая продолжительность" : cycle.expectedStart ? `Ожидаемое начало: ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(new Date(`${cycle.expectedStart}T12:00:00`))}` : "Отметьте начало месячных"}</strong><span>{!cycle.hasCycleStart ? "После первой отметки Mira рассчитает ориентировочные даты" : cycle.active ? `${cycle.day}-й день цикла` : `${cycle.day}-й день цикла · прогноз ±${cycle.uncertaintyDays} ${dayWord(cycle.uncertaintyDays)}`}</span></div></> : <><p>{modeDefinition.shortLabel}</p><h2>{modeDefinition.todayTitle}</h2><div className="fertility-copy"><strong>{modeDefinition.todayDescription}</strong><span>Вы сами выбираете, какие наблюдения сохранять.</span></div></>}
         </section>
-        <section className="today-quick-actions flo-actions" aria-label="Быстрые отметки"><Link className="primary" href="/calendar?action=period"><span><Droplet /></span><strong>Отметить<br />месячные</strong></Link><Link href="/diary?section=symptoms"><span><Plus /></span><strong>Симптомы</strong></Link><Link href="/concerns"><span><ShieldAlert /></span><strong>Мне<br />плохо</strong></Link></section>
+        <section className="today-quick-actions flo-actions" aria-label="Быстрые отметки">{modeDefinition.quickActions.map((action) => {
+          const data = action === "period" ? { href: "/calendar?action=period", icon: <Droplet />, label: "Отметить\nкровотечение" } : action === "tests" ? { href: "/diary?section=tests", icon: <Plus />, label: "Тесты и\nтемпература" } : action === "medication" ? { href: "/diary?section=medication", icon: <Pill />, label: "Лекарства" } : action === "recovery" ? { href: "/diary?section=symptoms", icon: <Plus />, label: "Самочувствие\nи восстановление" } : action === "concern" ? { href: "/concerns", icon: <ShieldAlert />, label: "Мне\nплохо" } : { href: "/diary?section=symptoms", icon: <Plus />, label: "Симптомы" };
+          return <Link className={action === modeDefinition.quickActions[0] ? "primary" : ""} href={data.href} key={action}><span>{data.icon}</span><strong>{data.label.split("\n").map((line) => <>{line}<br /></>)}</strong></Link>;
+        })}</section>
         <section className="daily-advice"><div className="daily-advice-heading"><h2>Полезное сегодня</h2><Link href="/knowledge">Все</Link></div><div className="daily-advice-scroll">{todayCards.map((card, index) => { const accessiblePrefix = card.kind === "cycle" ? "Прогноз" : card.kind === "observation" ? "Наблюдение недели" : card.eyebrow; return <Link aria-label={`${accessiblePrefix}: ${card.title}`} className={`advice-card advice-${card.tone} advice-card-minimal`} href={card.href} key={`${card.kind}-${index}`}><h3>{card.title}</h3></Link>; })}</div></section>
         <section className="daily-recommendations" aria-labelledby="daily-recommendations-title"><div className="daily-advice-heading"><h2 id="daily-recommendations-title">Рекомендации дня</h2><span>Не назначения</span></div><div className="daily-recommendations-scroll">{dailyRecommendations.map((item) => { const Icon = item.kind === "water" ? GlassWater : item.kind === "movement" ? PersonStanding : Pill; return <Link aria-label={`${item.eyebrow}: ${item.title}. ${item.description}`} className={`daily-recommendation recommendation-${item.tone}`} href={item.href} key={item.kind}><span aria-hidden="true"><Icon /></span><h3>{item.title}</h3></Link>; })}</div></section>
-        <section className="today-cycles-summary" aria-labelledby="today-cycles-title">
+        {modeDefinition.allowsCycleHistory && <><section className="today-cycles-summary" aria-labelledby="today-cycles-title">
           {cycleHistory.latestCompleted ? <Card className="today-cycles-story" aria-label="Сводка завершённых циклов">
             <CardHeader className="today-cycles-story-header">
               <CardTitle><h2 id="today-cycles-title">Мои циклы</h2></CardTitle>
@@ -195,7 +196,7 @@ export default function TodayPage() {
             })}
           </div> : <div className="today-cycle-panel-empty"><strong>Здесь появятся ваши циклы</strong><p>Для истории нужна хотя бы одна отметка начала месячных.</p><Link href="/calendar?action=period">Добавить отметку</Link></div>}
         </section>
-        <CycleTrendCard className="today-cycle-trend" cycles={completedCycles} />
+        <CycleTrendCard className="today-cycle-trend" cycles={completedCycles} /></>}
         <section className="today-patterns-block" aria-labelledby="today-patterns-title">
           <div className="today-patterns-heading">
             <div><small>По вашим отметкам</small><h2 id="today-patterns-title">Мои закономерности</h2></div>

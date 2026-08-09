@@ -1,6 +1,6 @@
 # Mira Life Stages — единая экосистема
 
-**Статус:** `ready for P0`
+**Статус:** `P0–P2 implemented; clinical content and dedicated postpartum tracking remain iterative`
 **Обновлено:** 9 августа 2026
 **Связанные маршруты:** `/onboarding`, `/today`, `/diary`, `/analytics`, `/insights`, `/profile`, `/analytics/report`
 

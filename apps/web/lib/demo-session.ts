@@ -229,7 +229,7 @@ function previousLocalDate(date: string) {
   return value.toISOString().slice(0, 10);
 }
 
-export async function setLifecycleMode(kind: LifecycleMode, source: Extract<HealthStageSource, "onboarding" | "profile" | "confirmed_test" | "user_confirmation"> = "user_confirmation"): Promise<MiraProfile> {
+export async function setLifecycleMode(kind: LifecycleMode, source: Extract<HealthStageSource, "onboarding" | "profile" | "confirmed_test" | "user_confirmation"> = "user_confirmation", metadata?: Record<string, string | number | boolean | null>): Promise<MiraProfile> {
   const current = memoryProfile ?? await getProfile();
   if (!current) throw new Error("Профиль не найден");
   if (current.lifecycle?.active?.kind === kind) return current;
@@ -244,6 +244,7 @@ export async function setLifecycleMode(kind: LifecycleMode, source: Extract<Heal
         startedOn,
         source,
         confidence: source === "confirmed_test" ? "confirmed" : "self_reported",
+        metadata,
       } satisfies HealthStage,
       ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn) }] : current.lifecycle?.history ?? []),
     ];
@@ -251,7 +252,7 @@ export async function setLifecycleMode(kind: LifecycleMode, source: Extract<Heal
     return memoryProfile;
   }
 
-  await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ kind, source }) });
+  await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ kind, source, metadata }) });
   const updated = await getProfile({ refresh: true });
   if (!updated) throw new Error("Профиль не найден");
   return updated;

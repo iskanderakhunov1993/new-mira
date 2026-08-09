@@ -37,6 +37,7 @@ import {
 import { buildPersonalization } from "@/lib/personalization";
 import { buildCycleAttention } from "@/lib/domain/cycle-period-stats";
 import { buildInsightFeed, type InsightFeedItem } from "@/lib/domain/insight-feed";
+import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import styles from "./insights.module.css";
 
 type InsightsTab = "personal" | "checks";
@@ -173,6 +174,8 @@ export default function InsightsPage() {
   const secondary = visibleFeed.slice(1);
   const trackedDays = entries.filter((entry) => entry.period || entry.symptoms?.length || entry.pain !== undefined || entry.mood || entry.energy || entry.sleepHours !== undefined || entry.medicationIntakes?.length).length;
   const symptomMarks = entries.reduce((sum, entry) => sum + (entry.symptoms?.length ?? 0), 0);
+  const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
+  const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   const ready = personalization.completed.length >= 3;
   const privateInsightsEnabled = Boolean(profile?.preferences?.privateInsights && profile?.consents?.sensitiveInsights);
 
@@ -223,7 +226,7 @@ export default function InsightsPage() {
   return <main className={styles.page}>
     <div className={styles.shell}>
       <header className={styles.header}>
-        <div><small>Только ваши записи</small><h1>Инсайты</h1><p>Коротко о том, что изменилось или повторяется.</p></div>
+        <div><small>{modeDefinition.shortLabel} · только ваши записи</small><h1>Инсайты</h1><p>{modeDefinition.analyticsFocus === "cycle" ? "Коротко о том, что изменилось или повторяется." : "Наблюдения по самочувствию появляются только после достаточных личных отметок."}</p></div>
         <span><Lightbulb /></span>
       </header>
 
@@ -274,7 +277,7 @@ export default function InsightsPage() {
           <div className={styles.checksList}>
             <Link href="/concerns/pain" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><HeartPulse /><span><small>1–2 минуты</small><strong>Сильная или повторяющаяся боль</strong><em>Оценить интенсивность и тревожные признаки</em></span><ChevronRight /></Link>
             <Link href="/concerns/heavy-flow" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><Droplet /><span><small>1–2 минуты</small><strong>Обильное кровотечение</strong><em>Зафиксировать частоту смены средств и самочувствие</em></span><ChevronRight /></Link>
-            <Link href="/concerns/delay" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><CalendarRange /><span><small>Около минуты</small><strong>Задержка месячных</strong><em>Проверить контекст без автоматического вывода</em></span><ChevronRight /></Link>
+            {modeDefinition.supportsCycleForecast && <Link href="/concerns/delay" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><CalendarRange /><span><small>Около минуты</small><strong>Задержка месячных</strong><em>Проверить контекст без автоматического вывода</em></span><ChevronRight /></Link>}
           </div>
           <Link className={styles.doctorLink} href="/analytics/report"><Stethoscope /><span><strong>Подготовить отчёт для врача</strong><small>Вы сами выбираете, какие данные включить</small></span><ChevronRight /></Link>
           <Alert className={styles.disclaimer}><ShieldCheck /><AlertTitle>Важно</AlertTitle><AlertDescription>Результат проверки не является диагнозом. При резком ухудшении самочувствия обращайтесь за медицинской помощью.</AlertDescription></Alert>
