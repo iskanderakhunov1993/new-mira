@@ -25,6 +25,7 @@ model Profile {
   todayWidgets       String[]  @default(["water", "movement", "temperature", "weight", "plan"]) @map("today_widgets")
   todayHiddenWidgets String[]  @default([]) @map("today_hidden_widgets")
   todayHiddenDate    DateTime? @db.Date @map("today_hidden_date")
+  notificationSettings Json?   @map("notification_settings")
   healthDataConsent  Boolean   @default(false)
   privacyConsent     Boolean   @default(false)
   sensitiveConsent   Boolean   @default(false)

@@ -62,6 +62,27 @@ final result: passed
 
 ---
 
+# Design QA — Landing, «Gentle Companion»
+
+- Source / design target: `/Users/iskander/.codex/generated_images/019f95ee-5b56-75c1-9e9d-2f5cc1f1ec99/exec-475c7818-1b48-4e2a-ae03-ba4f6919a705.png`
+- Implementation screenshot: `/Users/iskander/Documents/мира/artifacts/landing-implementation.png`
+- Route: `http://127.0.0.1:3000/`
+
+## Checked
+
+- Desktop preserves the selected calm lavender composition, botanical visual language, hero preview, step-by-step explanation, privacy block, doctor-report section, and final CTA.
+- Mobile navigation collapses into a menu; no horizontal overflow was detected; primary CTAs resolve to `/register`.
+- The browser console contained no errors. Navigation landmarks and link names are present.
+- No fabricated ratings, testimonials, medical outcomes, security certifications, or unsupported product claims were added.
+
+## Evidence
+
+The selected concept and the rendered desktop implementation were reviewed in a single visual comparison run. The botanical illustration is a real project asset at `apps/web/public/images/mira-botanical-hero.png`.
+
+final result: passed
+
+---
+
 # Design QA — дневник ежедневных отметок
 
 - Source visual truth: пользовательская серия `IMG_0227.PNG`–`IMG_0235.PNG` (Flo diary flow).

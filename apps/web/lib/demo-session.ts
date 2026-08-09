@@ -29,6 +29,7 @@ export type MiraProfile = {
     todayWidgets?: TodayWidget[];
     todayHiddenWidgets?: TodayWidget[];
     todayHiddenDate?: string;
+    notifications?: NotificationPreferences;
   };
   consents?: {
     healthData?: boolean;
@@ -40,6 +41,16 @@ export type MiraProfile = {
 };
 
 export type TodayWidget = "water" | "movement" | "plan" | "weight" | "temperature";
+export type NotificationPreferenceKey = "dailyCheckIn" | "periodForecast" | "medicationPlan" | "water" | "weeklySummary";
+export type NotificationPreferences = Record<NotificationPreferenceKey, boolean>;
+
+export const defaultNotificationPreferences: NotificationPreferences = {
+  dailyCheckIn: false,
+  periodForecast: false,
+  medicationPlan: false,
+  water: false,
+  weeklySummary: false,
+};
 
 export type CycleEntry = {
   date: string;
@@ -125,7 +136,7 @@ function buildLocalDemoProfile(): MiraProfile {
     periodLength: 4,
     entries,
     assessments: [],
-    preferences: { cycleForecasts: true, privateInsights: false, todayWidgets: ["water", "movement", "temperature", "weight", "plan"], todayHiddenWidgets: [] },
+    preferences: { cycleForecasts: true, privateInsights: false, todayWidgets: ["water", "movement", "temperature", "weight", "plan"], todayHiddenWidgets: [], notifications: defaultNotificationPreferences },
     consents: { healthData: true, privacyPolicy: true, sensitiveInsights: false },
     lifecycle: {
       active: {
@@ -406,6 +417,23 @@ export async function loginAccount(email: string, password: string): Promise<Mir
   if (!data.user?.email) throw new Error("Ошибка входа");
   memoryProfile = null;
   return (await getProfile({ refresh: true }))!;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+  });
+
+  if (error) throw new Error("Не удалось отправить письмо. Попробуйте ещё раз.");
+}
+
+export async function updateAccountPassword(password: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error("Не удалось обновить пароль. Возможно, срок действия ссылки истёк.");
+  memoryProfile = null;
+  await supabase.auth.signOut();
 }
 
 export async function registerAccount(

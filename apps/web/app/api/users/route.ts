@@ -66,6 +66,13 @@ const profileSchema = z.object({
     todayWidgets: z.array(z.enum(["water", "movement", "plan", "weight", "temperature"])).max(5).optional(),
     todayHiddenWidgets: z.array(z.enum(["water", "movement", "plan", "weight", "temperature"])).max(5).optional(),
     todayHiddenDate: z.iso.date().nullable().optional(),
+    notifications: z.object({
+      dailyCheckIn: z.boolean(),
+      periodForecast: z.boolean(),
+      medicationPlan: z.boolean(),
+      water: z.boolean(),
+      weeklySummary: z.boolean(),
+    }).optional(),
   }).optional(),
   consents: z.object({
     healthData: z.boolean().optional(),
@@ -76,6 +83,25 @@ const profileSchema = z.object({
   firstPromptDismissed: z.boolean().optional(),
   spotlightStatus: z.enum(["pending", "shown", "skipped", "completed"]).optional(),
 });
+
+const defaultNotificationSettings = {
+  dailyCheckIn: false,
+  periodForecast: false,
+  medicationPlan: false,
+  water: false,
+  weeklySummary: false,
+};
+
+function normalizeNotificationSettings(value: unknown) {
+  const candidate = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  return {
+    dailyCheckIn: candidate.dailyCheckIn === true,
+    periodForecast: candidate.periodForecast === true,
+    medicationPlan: candidate.medicationPlan === true,
+    water: candidate.water === true,
+    weeklySummary: candidate.weeklySummary === true,
+  };
+}
 
 function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
   if (!profile) return null;
@@ -104,6 +130,7 @@ function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
       todayWidgets: profile.todayWidgets,
       todayHiddenWidgets: profile.todayHiddenWidgets,
       todayHiddenDate: profile.todayHiddenDate?.toISOString().slice(0, 10),
+      notifications: normalizeNotificationSettings(profile.notificationSettings),
     },
     consents: {
       healthData: profile.healthDataConsent,
@@ -207,6 +234,7 @@ export async function POST(request: Request) {
         todayWidgets: payload.preferences?.todayWidgets ?? ["water", "movement", "temperature", "weight", "plan"],
         todayHiddenWidgets: payload.preferences?.todayHiddenWidgets ?? [],
         todayHiddenDate: payload.preferences?.todayHiddenDate ? new Date(`${payload.preferences.todayHiddenDate}T00:00:00.000Z`) : undefined,
+        notificationSettings: payload.preferences?.notifications ?? defaultNotificationSettings,
         healthDataConsent: payload.consents?.healthData ?? registeredHealthDataConsent,
         privacyConsent: payload.consents?.privacyPolicy ?? registeredPrivacyConsent,
         sensitiveConsent: payload.consents?.sensitiveInsights ?? false,
@@ -231,6 +259,7 @@ export async function POST(request: Request) {
         todayWidgets: payload.preferences?.todayWidgets,
         todayHiddenWidgets: payload.preferences?.todayHiddenWidgets,
         todayHiddenDate: payload.preferences?.todayHiddenDate === null ? null : payload.preferences?.todayHiddenDate ? new Date(`${payload.preferences.todayHiddenDate}T00:00:00.000Z`) : undefined,
+        notificationSettings: payload.preferences?.notifications,
         healthDataConsent: payload.consents?.healthData,
         privacyConsent: payload.consents?.privacyPolicy,
         sensitiveConsent: payload.consents?.sensitiveInsights,
