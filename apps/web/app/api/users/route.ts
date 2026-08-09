@@ -79,6 +79,14 @@ const profileSchema = z.object({
 
 function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
   if (!profile) return null;
+  const healthStages = profile.healthStages.map((stage) => ({
+    id: stage.id,
+    kind: stage.kind,
+    startedOn: stage.startedOn.toISOString().slice(0, 10),
+    endedOn: stage.endedOn?.toISOString().slice(0, 10),
+    source: stage.source,
+    confidence: stage.confidence,
+  }));
   return {
     email: profile.email,
     name: profile.name ?? undefined,
@@ -137,13 +145,20 @@ function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
     })),
     firstPromptDismissed: profile.firstPromptDismissed,
     spotlightStatus: profile.spotlightStatus,
+    lifecycle: {
+      active: healthStages.find((stage) => !stage.endedOn),
+      history: healthStages,
+    },
   };
 }
 
 function loadProfile(userId: string) {
   return prisma.profile.findUnique({
     where: { id: userId },
-    include: { entries: { orderBy: { date: "asc" } } },
+    include: {
+      entries: { orderBy: { date: "asc" } },
+      healthStages: { orderBy: [{ startedOn: "desc" }, { createdAt: "desc" }] },
+    },
   });
 }
 
@@ -228,7 +243,10 @@ export async function POST(request: Request) {
 
     return tx.profile.findUniqueOrThrow({
       where: { id: user.id },
-      include: { entries: { orderBy: { date: "asc" } } },
+      include: {
+        entries: { orderBy: { date: "asc" } },
+        healthStages: { orderBy: [{ startedOn: "desc" }, { createdAt: "desc" }] },
+      },
     });
   });
 

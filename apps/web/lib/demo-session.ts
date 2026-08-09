@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { evaluateAssessment, type AssessmentAnswers, type AssessmentType, type HealthAssessment } from "@/lib/domain/assessment";
 import { buildEntryReplacementPayload } from "@/lib/domain/entry-replacement";
+import type { HealthStage, HealthStageSource, LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import type { MedicationIntake } from "@/lib/domain/medication";
 
 export type MiraProfile = {
@@ -16,6 +17,10 @@ export type MiraProfile = {
   onboardingStep?: number;
   firstPromptDismissed?: boolean;
   spotlightStatus?: "pending" | "shown" | "skipped" | "completed";
+  lifecycle?: {
+    active?: HealthStage;
+    history: HealthStage[];
+  };
   entries?: CycleEntry[];
   assessments?: HealthAssessment[];
   preferences?: {
@@ -122,6 +127,22 @@ function buildLocalDemoProfile(): MiraProfile {
     assessments: [],
     preferences: { cycleForecasts: true, privateInsights: false, todayWidgets: ["water", "movement", "temperature", "weight", "plan"], todayHiddenWidgets: [] },
     consents: { healthData: true, privacyPolicy: true, sensitiveInsights: false },
+    lifecycle: {
+      active: {
+        id: "demo-stage-cycle",
+        kind: "cycle",
+        startedOn: localDate(starts.at(-1)!),
+        source: "migration",
+        confidence: "self_reported",
+      },
+      history: [{
+        id: "demo-stage-cycle",
+        kind: "cycle",
+        startedOn: localDate(starts.at(-1)!),
+        source: "migration",
+        confidence: "self_reported",
+      }],
+    },
   };
 }
 
@@ -189,6 +210,40 @@ export async function saveProfile(update: Partial<MiraProfile>): Promise<MiraPro
     body: JSON.stringify(profileOnly),
   }) as MiraProfile;
   return memoryProfile;
+}
+
+function previousLocalDate(date: string) {
+  const value = new Date(`${date}T12:00:00`);
+  value.setDate(value.getDate() - 1);
+  return value.toISOString().slice(0, 10);
+}
+
+export async function setLifecycleMode(kind: LifecycleMode, source: Extract<HealthStageSource, "onboarding" | "profile" | "confirmed_test" | "user_confirmation"> = "user_confirmation"): Promise<MiraProfile> {
+  const current = memoryProfile ?? await getProfile();
+  if (!current) throw new Error("Профиль не найден");
+  if (current.lifecycle?.active?.kind === kind) return current;
+
+  if (isLocalDemoMode()) {
+    const startedOn = localDate(0);
+    const previousActive = current.lifecycle?.active;
+    const history = [
+      {
+        id: `demo-stage-${kind}-${Date.now()}`,
+        kind,
+        startedOn,
+        source,
+        confidence: source === "confirmed_test" ? "confirmed" : "self_reported",
+      } satisfies HealthStage,
+      ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn) }] : current.lifecycle?.history ?? []),
+    ];
+    memoryProfile = { ...current, lifecycle: { active: history[0], history } };
+    return memoryProfile;
+  }
+
+  await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ kind, source }) });
+  const updated = await getProfile({ refresh: true });
+  if (!updated) throw new Error("Профиль не найден");
+  return updated;
 }
 
 export async function clearHealthHistory(): Promise<MiraProfile> {
