@@ -18,6 +18,7 @@ export type DomainEntry = {
   waterMl?: number;
   weightKg?: number;
   basalTemperature?: number;
+  ovulationTest?: "negative" | "positive" | "unclear" | null;
   sleepHours?: number;
   notes?: string;
 };

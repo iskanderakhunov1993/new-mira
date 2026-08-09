@@ -112,6 +112,7 @@ function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
     endedOn: stage.endedOn?.toISOString().slice(0, 10),
     source: stage.source,
     confidence: stage.confidence,
+    metadata: stage.metadata && typeof stage.metadata === "object" ? stage.metadata : undefined,
   }));
   return {
     email: profile.email,

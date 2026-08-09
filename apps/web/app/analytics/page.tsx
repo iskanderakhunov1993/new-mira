@@ -202,7 +202,7 @@ export default function AnalyticsPage() {
       setLoadState("ready");
     }).catch(() => setLoadState("error"));
   };
-  useEffect(() => { void getProfile().then((nextProfile) => { setProfile(nextProfile); setLoadState("ready"); }).catch(() => setLoadState("error")); }, []);
+  useEffect(() => { void getProfile({ refresh: true }).then((nextProfile) => { setProfile(nextProfile); setLoadState("ready"); }).catch(() => setLoadState("error")); }, []);
 
   const cycleHistory = useMemo(() => buildCycleHistorySummary(profile?.entries ?? []), [profile]);
   const { cycles, completed, current } = cycleHistory;

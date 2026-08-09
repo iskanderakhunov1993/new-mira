@@ -137,6 +137,15 @@ export const symptomGroups: SymptomGroup[] = [
     uiTone: "purple",
     options: ["Тест на беременность: отрицательный", "Тест на беременность: положительный", "Тест на овуляцию: отрицательный", "Тест на овуляцию: положительный", "Измерена базальная температура"],
   },
+  {
+    id: "feeding",
+    title: "Кормление",
+    description: "Способ кормления и ваше самочувствие — без оценки и сравнения",
+    icon: Heart,
+    tone: "lifestyle",
+    uiTone: "green",
+    options: ["Грудное вскармливание", "Смешанное кормление", "Смесь", "Сцеживание", "Дискомфорт при кормлении"],
+  },
 ];
 
 const exactIcons: Record<string, LucideIcon> = {
@@ -249,6 +258,11 @@ const exactIcons: Record<string, LucideIcon> = {
   "Тест на овуляцию: отрицательный": X,
   "Тест на овуляцию: положительный": Check,
   "Измерена базальная температура": Thermometer,
+  "Грудное вскармливание": Heart,
+  "Смешанное кормление": Heart,
+  "Смесь": Droplet,
+  "Сцеживание": Droplets,
+  "Дискомфорт при кормлении": CircleAlert,
 };
 
 export function symptomIconFor(label: string): LucideIcon {

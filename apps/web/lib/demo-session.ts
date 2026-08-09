@@ -185,7 +185,9 @@ async function createEmptyProfile(): Promise<MiraProfile> {
 export async function getProfile(options: { refresh?: boolean } = {}): Promise<MiraProfile | null> {
   purgeLegacyBrowserData();
   if (isLocalDemoMode()) {
-    if (!memoryProfile || options.refresh) memoryProfile = buildLocalDemoProfile();
+    // Demo mode is intentionally in-memory. A server refresh does not exist here,
+    // so rebuilding the fixture would silently reset lifecycle changes made in Profile.
+    if (!memoryProfile) memoryProfile = buildLocalDemoProfile();
     return memoryProfile;
   }
   if (memoryProfile && !options.refresh) return memoryProfile;

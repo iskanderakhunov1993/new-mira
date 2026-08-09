@@ -591,6 +591,7 @@ h1 em, h2 em { color: var(--rose-dark); font-style: normal; }
 .today-section-heading h2 { margin-top: 6px; font-size: 23px; }
 .today-section-heading a { color: var(--rose-dark); font-size: 9px; font-weight: 750; }
 .today-quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 30px 5px 3px; }
+.today-quick-actions.actions-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .today-quick-actions a { min-height: 116px; display: grid; justify-items: center; align-content: start; gap: 10px; color: #5f555d; text-align: center; }
 .today-quick-actions a > span { width: 68px; height: 68px; display: grid; place-items: center; border: 1px solid #e6dde3; border-radius: 50%; color: #2e2830; background: white; box-shadow: 0 8px 18px rgba(49,35,47,.06); }
 .today-quick-actions a.primary > span { border-color: #e95992; color: white; background: #ec5d97; box-shadow: 0 11px 22px rgba(218,67,134,.22); }
@@ -3574,6 +3575,9 @@ h1 em, h2 em { color: var(--rose-dark); font-style: normal; }
 .today-compact-page .flo-actions a > span { width: 58px; height: 58px; box-shadow: 0 8px 22px rgba(78,55,80,.1); }
 .today-compact-page .today-quick-actions svg { width: 23px; }
 .today-compact-page .flo-actions strong { font-size: 10px; }
+.today-compact-page .today-quick-actions.actions-4 { gap: 6px; }
+.today-compact-page .today-quick-actions.actions-4 a { min-width: 0; }
+.today-compact-page .today-quick-actions.actions-4 strong { font-size: 9px; overflow-wrap: anywhere; }
 
 .today-compact-page .daily-advice,
 .today-compact-page .daily-recommendations { margin-top: 8px; padding-bottom: 12px; }
