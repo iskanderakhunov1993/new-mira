@@ -42,6 +42,12 @@ test("postpartum mode includes recovery, resource and feeding", () => {
   assert.deepEqual(cards.map((card) => card.kind), ["checkin", "sleep", "feeding"]);
 });
 
+test("adolescent mode uses safe check-in, rest and help guidance", () => {
+  const cards = buildDailyRecommendations({ entries: [], today: "2026-07-22", lifecycleMode: "adolescent" });
+  assert.deepEqual(cards.map((card) => card.kind), ["checkin", "sleep", "safety"]);
+  assert.equal(cards.some((card) => /овуляц|фертиль|секс/i.test(`${card.title} ${card.description}`)), false);
+});
+
 test("menopause modes track symptoms, sleep and prescribed therapy without recommending treatment", () => {
   for (const lifecycleMode of ["perimenopause", "menopause_postmenopause"] as const) {
     const cards = buildDailyRecommendations({ entries: [], today: "2026-07-22", lifecycleMode });

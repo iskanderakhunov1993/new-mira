@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { knowledgeArticles, knowledgeEditorialStatus, knowledgeTopics } from "../knowledge-library";
 
-test("uses exactly ten visual topics for the article library", () => {
-  assert.equal(knowledgeTopics.length, 10);
-  assert.equal(new Set(knowledgeTopics.map((topic) => topic.id)).size, 10);
+test("uses the curated visual topics for the article library", () => {
+  assert.equal(knowledgeTopics.length, 14);
+  assert.equal(new Set(knowledgeTopics.map((topic) => topic.id)).size, 14);
 });
 
 test("assigns every article to an existing visual topic", () => {

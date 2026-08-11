@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { lifecycleModes } from "@/lib/domain/lifecycle-mode";
+import { lifecycleModes, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleTransitionPreview } from "@/lib/domain/lifecycle-personalization";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/supabase/auth";
 
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
 
   const startedOn = parsed.data.startedOn ?? todayKey();
   const source = parsed.data.source ?? "user_confirmation";
-  const profile = await prisma.profile.findUnique({ where: { id: user.id }, select: { id: true } });
+  const profile = await prisma.profile.findUnique({ where: { id: user.id }, select: { id: true, goal: true, carePrograms: true } });
   if (!profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
 
   const active = await prisma.healthStage.findFirst({
@@ -70,11 +71,13 @@ export async function POST(request: Request) {
   if (active?.kind === parsed.data.kind) return NextResponse.json({ active: serialize(active), unchanged: true });
 
   const stage = await prisma.$transaction(async (tx) => {
+    const currentMode: LifecycleMode = active && lifecycleModes.includes(active.kind as LifecycleMode) ? active.kind as LifecycleMode : "cycle";
+    const preview = getLifecycleTransitionPreview(currentMode, parsed.data.kind, profile.goal ?? undefined, profile.carePrograms);
     await tx.healthStage.updateMany({
       where: { userId: user.id, endedOn: null },
       data: { endedOn: previousDate(startedOn) },
     });
-    return tx.healthStage.create({
+    const nextStage = await tx.healthStage.create({
       data: {
         userId: user.id,
         kind: parsed.data.kind,
@@ -84,6 +87,11 @@ export async function POST(request: Request) {
         metadata: parsed.data.metadata,
       },
     });
+    await tx.profile.update({
+      where: { id: user.id },
+      data: { goal: preview.nextGoal, carePrograms: preview.nextPrograms },
+    });
+    return nextStage;
   });
 
   return NextResponse.json({ active: serialize(stage) }, { status: 201 });

@@ -37,6 +37,11 @@ function modeRecommendations(input: Input): DailyRecommendation[] | undefined {
   const mode = input.lifecycleMode ?? "cycle";
   const medication = medicationCard(input);
   const todayEntry = input.entries.find((entry) => entry.date === input.today);
+  if (mode === "adolescent") return [
+    { kind: "checkin", eyebrow: "Самочувствие", title: "Как прошёл день", description: "Коротко отметьте боль, энергию или настроение — только то, что важно вам.", href: `/diary?section=symptoms&date=${input.today}`, tone: "lilac" },
+    { kind: "sleep", eyebrow: "Забота о себе", title: "Сон и отдых", description: "Фактическая отметка помогает замечать изменения без оценки и давления.", href: `/diary?section=sleep&date=${input.today}`, tone: "peach" },
+    { kind: "safety", eyebrow: "Важно знать", title: "Когда попросить помощи", description: "Сильную боль, обморок или очень обильное кровотечение не нужно терпеть в одиночку.", href: "/concerns", tone: "blue" },
+  ];
   if (mode === "trying_to_conceive") return [
     todayEntry?.ovulationTest ? { kind: "test", eyebrow: "ЛГ-тест", title: "Результат сохранён", description: "Один тест не подтверждает овуляцию — Mira сопоставит его с другими отметками.", href: `/diary?section=tests&date=${input.today}`, tone: "mint" } : { kind: "test", eyebrow: "ЛГ-тест", title: "Отметить результат теста", description: "Сохраните фактический результат без вывода об овуляции.", href: `/diary?section=tests&date=${input.today}`, tone: "mint" },
     todayEntry?.basalTemperature ? { kind: "temperature", eyebrow: "Базальная температура", title: `${todayEntry.basalTemperature.toLocaleString("ru-RU")} °C`, description: "Сегодняшнее измерение сохранено.", href: `/diary?section=measurements&date=${input.today}`, tone: "blue" } : { kind: "temperature", eyebrow: "Базальная температура", title: "Записать после пробуждения", description: "Полезнее измерять в похожих условиях и смотреть динамику.", href: `/diary?section=measurements&date=${input.today}`, tone: "blue" },

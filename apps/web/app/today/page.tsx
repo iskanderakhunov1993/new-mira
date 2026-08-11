@@ -18,6 +18,7 @@ import { cyclePhaseForDate } from "@/lib/domain/cycle-phase";
 import { buildTodayCards, type TodayCard } from "@/lib/domain/today-cards";
 import { buildDailyRecommendations } from "@/lib/domain/daily-recommendations";
 import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 
 const monthNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const weekdayNames = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
@@ -79,7 +80,6 @@ export default function TodayPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<MiraProfile | null>(null);
   const [showSpotlight, setShowSpotlight] = useState(false);
-  const previewCards = process.env.NODE_ENV === "development";
   useEffect(() => {
     void getProfile({ refresh: true }).then((current) => {
       if (current && !current.onboardingComplete) return router.replace("/onboarding");
@@ -109,6 +109,7 @@ export default function TodayPage() {
   const todayKey = today.toISOString().slice(0, 10);
   const dates = Array.from({ length: 7 }, (_, index) => { const date = new Date(today); date.setDate(today.getDate() + index - 3); return date; });
   const personalization = useMemo(() => buildPersonalization(profile?.entries ?? []), [profile]);
+  const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(profile?.entries ?? []), [profile]);
   const cycleHistory = useMemo(() => buildCycleHistorySummary(profile?.entries ?? []), [profile]);
   const cycleRecords = buildCycles(profile?.entries ?? [], todayKey);
   const visibleCycles = cycleRecords.slice(-3).reverse();
@@ -133,14 +134,7 @@ export default function TodayPage() {
   const relevantTodayCards = modeDefinition.supportsCycleForecast
     ? actualTodayCards
     : actualTodayCards.filter((card) => card.kind !== "cycle" && card.href !== "/concerns/delay");
-  const todayCards: TodayCard[] = previewCards
-    ? [
-      ...(modeDefinition.supportsCycleForecast ? [actualTodayCards.find((card) => card.kind === "cycle")!] : []),
-      actualTodayCards.find((card) => card.kind === "observation") ?? { kind: "observation", eyebrow: "Последние 7 дней", title: "Усталость — 3 раза", description: "Тестовый пример наблюдения.", href: "/insights", tone: "pink" },
-      actualTodayCards.find((card) => card.kind === "action") ?? { kind: "action", eyebrow: "Важно проверить", title: "Важно проверить!", description: "Тестовый пример важной проверки.", href: "/concerns/pain", tone: "dark" },
-      actualTodayCards.find((card) => card.kind === "article")!,
-    ]
-    : relevantTodayCards;
+  const todayCards: TodayCard[] = relevantTodayCards;
 
   return (
     <main className="app-page flo-inspired-page today-compact-page">
@@ -158,7 +152,7 @@ export default function TodayPage() {
         })}</section>
         <section className="daily-advice"><div className="daily-advice-heading"><h2>Полезное сегодня</h2><Link href="/knowledge">Все</Link></div><div className="daily-advice-scroll">{todayCards.map((card, index) => { const accessiblePrefix = card.kind === "cycle" ? "Прогноз" : card.kind === "observation" ? "Наблюдение недели" : card.eyebrow; return <Link aria-label={`${accessiblePrefix}: ${card.title}`} className={`advice-card advice-${card.tone} advice-card-minimal`} href={card.href} key={`${card.kind}-${index}`}><h3>{card.title}</h3></Link>; })}</div></section>
         <section className="daily-recommendations" aria-labelledby="daily-recommendations-title"><div className="daily-advice-heading"><h2 id="daily-recommendations-title">Рекомендации дня</h2><span>Не назначения</span></div><div className="daily-recommendations-scroll">{dailyRecommendations.map((item) => { const Icon = item.kind === "water" ? GlassWater : item.kind === "movement" ? PersonStanding : item.kind === "test" ? TestTube2 : item.kind === "temperature" ? Thermometer : item.kind === "fertility" ? CalendarDays : item.kind === "safety" ? ShieldAlert : item.kind === "sleep" ? MoonStar : item.kind === "feeding" ? Baby : item.kind === "checkin" ? HeartPulse : Pill; return <Link aria-label={`${item.eyebrow}: ${item.title}. ${item.description}`} className={`daily-recommendation recommendation-${item.tone}`} href={item.href} key={item.kind}><span aria-hidden="true"><Icon /></span><h3>{item.title}</h3></Link>; })}</div></section>
-        {modeDefinition.allowsCycleHistory && <><section className="today-cycles-summary" aria-labelledby="today-cycles-title">
+        {modeDefinition.analyticsFocus === "cycle" && modeDefinition.allowsCycleHistory && <><section className="today-cycles-summary" aria-labelledby="today-cycles-title">
           {cycleHistory.latestCompleted ? <Card className="today-cycles-story" aria-label="Сводка завершённых циклов">
             <CardHeader className="today-cycles-story-header">
               <CardTitle><h2 id="today-cycles-title">Мои циклы</h2></CardTitle>
@@ -220,12 +214,14 @@ export default function TodayPage() {
             <div><small>По вашим отметкам</small><h2 id="today-patterns-title">Мои закономерности</h2></div>
             <Link href="/insights">Все <ChevronRight /></Link>
           </div>
-          {personalization.patterns[0]
-            ? <SymptomPatternCard pattern={personalization.patterns[0]} showCycleContext={modeDefinition.supportsCycleForecast} />
-            : <div className="today-patterns-empty"><strong>Закономерности пока собираются</strong><p>Отмечайте симптомы в течение нескольких циклов — Mira покажет только подтверждённые повторения.</p><Link href="/diary?section=symptoms">Отметить симптомы</Link></div>}
+          {modeDefinition.analyticsFocus === "cycle" && personalization.patterns[0]
+            ? <SymptomPatternCard pattern={personalization.patterns[0]} showCycleContext showFertilityContext={lifecycleMode !== "adolescent"} />
+            : modeDefinition.analyticsFocus !== "cycle" && observationAnalytics.topSymptoms[0]
+              ? <div className="today-patterns-empty"><strong>{observationAnalytics.topSymptoms[0].name}</strong><p>Отмечено в {observationAnalytics.topSymptoms[0].days} днях за последние недели. Откройте наблюдения, чтобы увидеть динамику без привязки к циклу.</p><Link href="/analytics">Посмотреть динамику</Link></div>
+              : <div className="today-patterns-empty"><strong>Закономерности пока собираются</strong><p>{modeDefinition.analyticsFocus === "cycle" ? "Отмечайте симптомы в течение нескольких циклов — Mira покажет только подтверждённые повторения." : "Отмечайте приливы, сон и настроение несколько недель — Mira покажет только устойчивые личные повторения."}</p><Link href="/diary?section=symptoms">Добавить отметку</Link></div>}
         </section>
       </div>
-      <AppTabBar active="today" />
+      <AppTabBar active="today" analyticsLabel={modeDefinition.analyticsFocus === "cycle" ? "Мой цикл" : "Наблюдения"} />
       {showSpotlight && <Spotlight onClose={() => setShowSpotlight(false)} />}
     </main>
   );

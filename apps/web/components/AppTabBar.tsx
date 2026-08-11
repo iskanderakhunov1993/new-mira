@@ -3,6 +3,7 @@ import { BookOpenText, CalendarRange, Home, Lightbulb } from "lucide-react";
 
 type AppTabBarProps = {
   active: "today" | "diary" | "analytics" | "insights" | "knowledge";
+  analyticsLabel?: string;
 };
 
 const items = [
@@ -12,10 +13,10 @@ const items = [
   { id: "knowledge", label: "Знания", href: "/knowledge", icon: BookOpenText },
 ] as const;
 
-export function AppTabBar({ active }: AppTabBarProps) {
+export function AppTabBar({ active, analyticsLabel = "Мой цикл" }: AppTabBarProps) {
   return (
     <nav className="bottom-nav" aria-label="Разделы приложения">
-      {items.map(({ id, label, href, icon: Icon }) => <Link className={active === id ? "active" : ""} href={href} key={id}><Icon /><span>{label}</span></Link>)}
+      {items.map(({ id, label, href, icon: Icon }) => <Link className={active === id ? "active" : ""} href={href} key={id}><Icon /><span>{id === "analytics" ? analyticsLabel : label}</span></Link>)}
     </nav>
   );
 }

@@ -15,6 +15,7 @@ model Profile {
   onboardingComplete Boolean   @default(false)
   onboardingStep     Int       @default(1)
   goal               String?
+  carePrograms       String[]  @default([]) @map("care_programs")
   lastPeriod         DateTime? @db.Date
   cycleLength        Int       @default(28)
   cyclePattern       String    @default("regular")

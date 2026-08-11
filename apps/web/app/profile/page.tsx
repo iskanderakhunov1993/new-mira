@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Bell, Bug, CalendarClock, Check, ChevronRight, ClipboardCheck, Download, Droplets, Eye, FileHeart, HandHeart, Lightbulb, LogOut, Pill, ShieldCheck, Sparkles, Trash2, UserRound, X } from "lucide-react";
 import { clearHealthHistory, defaultNotificationPreferences, deleteLocalProfile, getAssessments, getProfile, MiraProfile, type NotificationPreferenceKey, saveProfile, setLifecycleMode, signOutAccount } from "@/lib/demo-session";
 import { getLifecycleModeDefinition, lifecycleModeCopy, lifecycleModes, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { careProgramCopy, getGoalsForMode, getLifecycleTransitionPreview, getProgramsForMode, lifecycleGoalCopy, normalizeGoalForMode, normalizeProgramsForMode, type CareProgram, type LifecycleGoal } from "@/lib/domain/lifecycle-personalization";
 import { PwaInstallAction } from "@/components/PwaInstallAction";
 import { TelegramLinkAction } from "@/components/TelegramLinkAction";
 
@@ -37,7 +38,8 @@ export default function ProfilePage() {
   const [name, setName] = useState("");
   const [cycleLength, setCycleLength] = useState(28);
   const [periodLength, setPeriodLength] = useState(5);
-  const [goal, setGoal] = useState("understand");
+  const [goal, setGoal] = useState<LifecycleGoal>("understand_cycle");
+  const [selectedPrograms, setSelectedPrograms] = useState<CareProgram[]>([]);
   const [saved, setSaved] = useState(false);
   const [lifecycleMode, setLifecycleModeValue] = useState<LifecycleMode>("cycle");
   const [pendingLifecycleMode, setPendingLifecycleMode] = useState<LifecycleMode | null>(null);
@@ -50,14 +52,15 @@ export default function ProfilePage() {
 
   useEffect(() => {
     void getProfile().then((current) => {
-      setProfile(current); setName(current?.name ?? ""); setCycleLength(current?.cycleLength ?? 28); setPeriodLength(current?.periodLength ?? 5); setGoal(current?.goal ?? "understand"); setLifecycleModeValue(current?.lifecycle?.active?.kind ?? "cycle");
+      const mode = current?.lifecycle?.active?.kind ?? "cycle";
+      setProfile(current); setName(current?.name ?? ""); setCycleLength(current?.cycleLength ?? 28); setPeriodLength(current?.periodLength ?? 5); setGoal(normalizeGoalForMode(mode, current?.goal)); setSelectedPrograms(normalizeProgramsForMode(mode, current?.carePrograms)); setLifecycleModeValue(mode);
       if ("Notification" in window) setNotificationPermission(Notification.permission);
       else setNotificationPermission("unsupported");
     }).catch(() => setProfile(null));
   }, []);
 
   async function updateProfile() {
-    const updated = await saveProfile({ name: name.trim() || undefined, cycleLength, periodLength, goal });
+    const updated = await saveProfile({ name: name.trim() || undefined, cycleLength, periodLength, goal, carePrograms: selectedPrograms });
     setProfile(updated); setSaved(true); window.setTimeout(() => setSaved(false), 1800);
   }
 
@@ -67,9 +70,16 @@ export default function ProfilePage() {
     const updated = await saveProfile({ preferences, consents }); setProfile(updated);
   }
 
-  async function updateGoal(nextGoal: string) {
+  async function updateGoal(nextGoal: LifecycleGoal) {
     setGoal(nextGoal);
     const updated = await saveProfile({ goal: nextGoal });
+    setProfile(updated);
+  }
+
+  async function toggleProgram(program: CareProgram) {
+    const nextPrograms = selectedPrograms.includes(program) ? selectedPrograms.filter((item) => item !== program) : [...selectedPrograms, program];
+    setSelectedPrograms(nextPrograms);
+    const updated = await saveProfile({ carePrograms: nextPrograms });
     setProfile(updated);
   }
 
@@ -104,8 +114,11 @@ export default function ProfilePage() {
     setIsSavingLifecycleMode(true);
     setLifecycleError("");
     try {
+      const preview = getLifecycleTransitionPreview(lifecycleMode, pendingLifecycleMode, goal, selectedPrograms);
       const updated = await setLifecycleMode(pendingLifecycleMode, "profile");
       setProfile(updated);
+      setGoal(preview.nextGoal);
+      setSelectedPrograms(preview.nextPrograms);
       setLifecycleModeValue(pendingLifecycleMode);
       setPendingLifecycleMode(null);
     } catch {
@@ -135,9 +148,9 @@ export default function ProfilePage() {
   }
 
   async function restartSpotlight() {
-    const updated = await saveProfile({ spotlightStatus: "pending" });
+    const updated = await saveProfile({ onboardingStep: 1, spotlightStatus: "pending" });
     setProfile(updated);
-    router.push("/today");
+    router.push("/onboarding?repeat=1");
   }
 
   function toggleSupportInfo(value: Exclude<SupportInfo, null>) {
@@ -155,6 +168,7 @@ export default function ProfilePage() {
 
   const entryCount = profile?.entries?.length ?? 0;
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
+  const transitionPreview = pendingLifecycleMode ? getLifecycleTransitionPreview(lifecycleMode, pendingLifecycleMode, goal, selectedPrograms) : null;
   return <main className="profile-page"><div className="profile-shell">
     <header className="profile-top"><Link href="/today" aria-label="Вернуться на главную"><ArrowLeft /></Link><div><small>Аккаунт</small><h1>Профиль</h1></div><span><UserRound /></span></header>
 
@@ -162,7 +176,9 @@ export default function ProfilePage() {
 
     <section className="profile-goal profile-stage"><header><small>Мой период жизни</small><h2>{lifecycleModeCopy[lifecycleMode].label}</h2><p>История и отметки сохранятся при смене режима.</p></header><div>{lifecycleModes.map((mode) => <button className={lifecycleMode === mode ? "selected" : ""} type="button" onClick={() => mode !== lifecycleMode && setPendingLifecycleMode(mode)} key={mode}>{lifecycleModeCopy[mode].shortLabel}</button>)}</div></section>
 
-    <section className="profile-goal"><header><h2>Моя цель</h2></header><div>{[{ id: "understand", label: "Понимать цикл" }, { id: "wellbeing", label: "Самочувствие" }, { id: "pms", label: "Наблюдать ПМС" }].map((item) => <button className={goal === item.id ? "selected" : ""} type="button" onClick={() => void updateGoal(item.id)} key={item.id}>{item.label}</button>)}</div></section>
+    <section className="profile-goal"><header><h2>Моя цель</h2><p>Главный фокус Mira для выбранного периода.</p></header><div>{getGoalsForMode(lifecycleMode).map((item) => <button className={goal === item ? "selected" : ""} type="button" onClick={() => void updateGoal(item)} key={item}>{lifecycleGoalCopy[item].label}</button>)}</div></section>
+
+    <section className="profile-goal"><header><h2>Дополнительные программы</h2><p>Включите только то, что актуально сейчас.</p></header><div>{getProgramsForMode(lifecycleMode).map((program) => <button className={selectedPrograms.includes(program) ? "selected" : ""} type="button" onClick={() => void toggleProgram(program)} key={program}>{careProgramCopy[program].label}</button>)}</div></section>
 
     <section className="profile-section"><header><div><h2>{modeDefinition.supportsCycleForecast ? "Цикл" : "Профиль"}</h2></div></header><div className="profile-fields"><label><span>Имя</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Как к вам обращаться" /></label>{modeDefinition.supportsCycleForecast && <div><label><span>Длина цикла</span><select value={cycleLength} onChange={(event) => setCycleLength(Number(event.target.value))}>{Array.from({ length: 25 }, (_, index) => index + 21).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label><label><span>Длительность месячных</span><select value={periodLength} onChange={(event) => setPeriodLength(Number(event.target.value))}>{Array.from({ length: 9 }, (_, index) => index + 2).map((value) => <option value={value} key={value}>{formatDays(value)}</option>)}</select></label></div>}</div><button className={`profile-save ${saved ? "saved" : ""}`} onClick={updateProfile}>{saved ? <><Check />Сохранено</> : "Сохранить"}</button></section>
 
@@ -196,6 +212,6 @@ export default function ProfilePage() {
   </div>
 
   {confirming && <div className="profile-confirm-backdrop" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="confirm-title"><span><Trash2 /></span><h2 id="confirm-title">{confirming === "history" ? "Очистить историю?" : "Удалить профиль?"}</h2><p>{confirming === "history" ? `Будут удалены ${entryCount} отметок: месячные, симптомы, боль, настроение и заметки. Данные профиля сохранятся.` : "Будут удалены профиль, настройки и вся история здоровья из базы Mira. Отменить действие после удаления нельзя."}</p><button className="confirm-delete" onClick={confirmAction}>{confirming === "history" ? "Очистить историю" : "Удалить всё"}</button><button className="confirm-cancel" onClick={() => setConfirming(null)}>Отмена</button></section></div>}
-  {pendingLifecycleMode && <div className="profile-confirm-backdrop" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="lifecycle-title"><span><Sparkles /></span><h2 id="lifecycle-title">Перейти в режим «{lifecycleModeCopy[pendingLifecycleMode].shortLabel}»?</h2><p>{lifecycleModeCopy[pendingLifecycleMode].description} История цикла, дневник и отчёты останутся в Mira.</p>{lifecycleError && <p className="form-error" role="alert">{lifecycleError}</p>}<button className="confirm-lifecycle" disabled={isSavingLifecycleMode} onClick={() => void confirmLifecycleMode()}>{isSavingLifecycleMode ? "Сохраняем…" : "Продолжить"}</button><button className="confirm-cancel" disabled={isSavingLifecycleMode} onClick={() => { setLifecycleError(""); setPendingLifecycleMode(null); }}>Отмена</button></section></div>}
+  {pendingLifecycleMode && transitionPreview && <div className="profile-confirm-backdrop" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="lifecycle-title"><span><Sparkles /></span><h2 id="lifecycle-title">Перейти в режим «{lifecycleModeCopy[pendingLifecycleMode].shortLabel}»?</h2><p>{lifecycleModeCopy[pendingLifecycleMode].description}</p><ul>{transitionPreview.forecastWillHide && <li>Прогноз цикла будет скрыт, но история сохранится.</li>}{transitionPreview.forecastWillAppear && <li>Появятся прогноз и инструменты цикла.</li>}<li>Главная цель: {lifecycleGoalCopy[transitionPreview.nextGoal].label}.</li>{transitionPreview.removedPrograms.map((program) => <li key={program}>Программа «{careProgramCopy[program].label}» будет отключена как нерелевантная.</li>)}</ul><p>Дневник и отчёты останутся в Mira. Переход произойдёт только после подтверждения.</p>{lifecycleError && <p className="form-error" role="alert">{lifecycleError}</p>}<button className="confirm-lifecycle" disabled={isSavingLifecycleMode} onClick={() => void confirmLifecycleMode()}>{isSavingLifecycleMode ? "Сохраняем…" : "Подтвердить переход"}</button><button className="confirm-cancel" disabled={isSavingLifecycleMode} onClick={() => { setLifecycleError(""); setPendingLifecycleMode(null); }}>Отмена</button></section></div>}
   </main>;
 }
