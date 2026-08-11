@@ -38,6 +38,7 @@ import { buildPersonalization } from "@/lib/personalization";
 import { buildCycleAttention } from "@/lib/domain/cycle-period-stats";
 import { buildInsightFeed, type InsightFeedItem } from "@/lib/domain/insight-feed";
 import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import styles from "./insights.module.css";
 
 type InsightsTab = "personal" | "checks";
@@ -176,7 +177,9 @@ export default function InsightsPage() {
   const symptomMarks = entries.reduce((sum, entry) => sum + (entry.symptoms?.length ?? 0), 0);
   const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
-  const ready = personalization.completed.length >= 3;
+  const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
+  const observationReady = observationAnalytics.trackedDays >= 5 && observationAnalytics.trackedWeeks >= 2;
+  const ready = modeDefinition.analyticsFocus === "cycle" ? personalization.completed.length >= 3 : observationReady;
   const privateInsightsEnabled = Boolean(profile?.preferences?.privateInsights && profile?.consents?.sensitiveInsights);
 
   function optimisticInteraction(item: InsightFeedItem, action: "read" | "dismiss" | "restore") {
@@ -243,7 +246,25 @@ export default function InsightsPage() {
             {interactionError && <Alert className={styles.syncAlert}><CircleAlert /><AlertTitle>Синхронизация недоступна</AlertTitle><AlertDescription>{interactionError}</AlertDescription></Alert>}
             {lastDismissed && interactions.get(lastDismissed.id)?.dismissedAt && <Alert className={styles.undoAlert}><RotateCcw /><AlertTitle>Инсайт скрыт</AlertTitle><AlertDescription>Он исчезнет только для этой версии данных.</AlertDescription><AlertAction><Button onClick={restoreInsight} variant="outline">Вернуть</Button></AlertAction></Alert>}
 
-            {primary ? <>
+            {modeDefinition.analyticsFocus !== "cycle" ? <>
+              <section aria-labelledby="main-insight-heading" className={styles.feedSection}>
+                <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">Что Mira заметила</h2></div></div>
+                {observationReady && observationAnalytics.topSymptoms[0] ? <Card className={styles.primaryCard}>
+                  <CardHeader className={styles.primaryHeader}>
+                    <Badge className={styles.patternBadge} variant="secondary">По вашим отметкам</Badge>
+                    <CardTitle className={styles.primaryTitle}>{observationAnalytics.topSymptoms[0].name}</CardTitle>
+                    <CardDescription className={styles.primaryDescription}>Вы отмечали это в {observationAnalytics.topSymptoms[0].days} днях за последние {observationAnalytics.trackedWeeks} недели. Это личное наблюдение, а не медицинский вывод.</CardDescription>
+                    <CardAction className={styles.primaryIcon}><Sparkles /></CardAction>
+                  </CardHeader>
+                  <CardContent className={styles.primaryContent}>
+                    <div className={styles.confidenceRow}><div><strong>{observationAnalytics.trackedDays} дней с отметками</strong><span>{observationAnalytics.trackedWeeks} недели наблюдений</span></div><Progress className={styles.confidenceProgress} value={Math.min(100, observationAnalytics.trackedWeeks / 4 * 100)}><ProgressLabel>Достаточность данных</ProgressLabel><ProgressValue>{(_formattedValue, value) => `${value ?? 0}%`}</ProgressValue></Progress></div>
+                    <Accordion className={styles.evidenceAccordion}><AccordionItem value="evidence"><AccordionTrigger className={styles.evidenceTrigger} onClick={() => void trackProductEvent("insight_evidence_opened", "/insights")}>Почему Mira это показывает</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>Основание</strong>Только ваши сохранённые отметки за последние недели.</p><p><strong>Что можно сделать</strong>Продолжайте отмечать приливы, сон и настроение, чтобы увидеть динамику.</p></AccordionContent></AccordionItem></Accordion>
+                  </CardContent>
+                  <CardFooter className={styles.primaryFooter}><Link className={styles.primaryCta} href="/analytics" onClick={() => void trackProductEvent("insight_detail_opened", "/insights")}>Посмотреть наблюдения <ArrowRight /></Link></CardFooter>
+                </Card> : <Card className={styles.emptyCard}><CardContent><Sparkles /><h2>Собираем картину самочувствия</h2><p>{observationAnalytics.trackedDays} дней с отметками · {observationAnalytics.trackedWeeks} недели. Для первого наблюдения нужно отмечать самочувствие хотя бы в 5 днях на протяжении 2 недель.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card>}
+              </section>
+              {observationAnalytics.topSymptoms.length > 1 && <section aria-labelledby="more-insights-heading" className={styles.secondarySection}><div className={styles.sectionHeading}><div><small>Ещё по вашим отметкам</small><h2 id="more-insights-heading">Другие наблюдения</h2></div></div><div className={styles.secondaryList}>{observationAnalytics.topSymptoms.slice(1, 4).map((item) => <Link className={styles.secondaryInsight} href="/analytics" key={item.key}><span className={styles.secondaryPattern}><Lightbulb /></span><span><small>{item.days} дней за последние недели</small><strong>{item.name}</strong></span><ChevronRight /></Link>)}</div></section>}
+            </> : primary ? <>
               <section aria-labelledby="main-insight-heading" className={styles.feedSection}>
                 <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">Что Mira заметила</h2></div></div>
                 <PrimaryInsight
@@ -264,7 +285,7 @@ export default function InsightsPage() {
               <AccordionItem value="data">
                 <AccordionTrigger className={styles.transparencyTrigger}>Какие данные использует Mira</AccordionTrigger>
                 <AccordionContent className={styles.transparencyContent}>
-                  <div><span><CalendarRange /><strong>{personalization.completed.length}</strong><small>завершённых циклов</small></span><span><Droplet /><strong>{entries.filter((entry) => entry.period).length}</strong><small>отметок месячных</small></span><span><HeartPulse /><strong>{symptomMarks}</strong><small>отметок симптомов</small></span><span><LockKeyhole /><strong>{privateInsightsEnabled ? "Вкл." : "Выкл."}</strong><small>приватные инсайты</small></span></div>
+                  <div><span><CalendarRange /><strong>{modeDefinition.analyticsFocus === "cycle" ? personalization.completed.length : observationAnalytics.trackedWeeks}</strong><small>{modeDefinition.analyticsFocus === "cycle" ? "завершённых циклов" : "недель наблюдений"}</small></span><span><Droplet /><strong>{modeDefinition.analyticsFocus === "cycle" ? entries.filter((entry) => entry.period).length : observationAnalytics.trackedDays}</strong><small>{modeDefinition.analyticsFocus === "cycle" ? "отметок месячных" : "дней с отметками"}</small></span><span><HeartPulse /><strong>{symptomMarks}</strong><small>отметок симптомов</small></span><span><LockKeyhole /><strong>{privateInsightsEnabled ? "Вкл." : "Выкл."}</strong><small>приватные инсайты</small></span></div>
                   <p>Интимные данные не анализируются и не попадают в отчёт без отдельного согласия.</p>
                 </AccordionContent>
               </AccordionItem>
@@ -284,6 +305,6 @@ export default function InsightsPage() {
         </TabsContent>
       </Tabs>
     </div>
-    <AppTabBar active="insights" />
+    <AppTabBar active="insights" analyticsLabel={modeDefinition.analyticsFocus === "cycle" ? "Мой цикл" : "Наблюдения"} />
   </main>;
 }

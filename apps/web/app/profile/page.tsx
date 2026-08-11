@@ -148,9 +148,9 @@ export default function ProfilePage() {
   }
 
   async function restartSpotlight() {
-    const updated = await saveProfile({ spotlightStatus: "pending" });
+    const updated = await saveProfile({ onboardingStep: 1, spotlightStatus: "pending" });
     setProfile(updated);
-    router.push("/today");
+    router.push("/onboarding?repeat=1");
   }
 
   function toggleSupportInfo(value: Exclude<SupportInfo, null>) {

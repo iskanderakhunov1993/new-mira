@@ -33,7 +33,6 @@ export default function OnboardingPage() {
       // Telegram profiles intentionally have no email. Authentication has
       // already been verified server-side, so a profile is enough to onboard.
       if (!profile) return router.replace("/register");
-      if (profile.onboardingComplete) return router.replace("/today");
       setLastPeriod(profile.lastPeriod ?? "");
       setDateUnknown((profile.onboardingStep ?? 1) >= 3 && !profile.lastPeriod);
       setCycleLength(profile.cycleLength ?? 28);

@@ -17,3 +17,13 @@ test("uses neutral starter materials without current data", () => {
   const recommendations = buildKnowledgeRecommendations({ entries: [], today: "2026-07-22" });
   assert.deepEqual(recommendations.map((item) => item.articleId), ["cycle-basics-1", "cycle-basics-2", "daily-period-1"]);
 });
+
+test("keeps perimenopause recommendations free from cycle and fertility content", () => {
+  const recommendations = buildKnowledgeRecommendations({
+    entries: [{ date: "2026-07-22", symptoms: ["Приливы жара", "Ночная потливость"] }],
+    today: "2026-07-22",
+    lifecycleMode: "perimenopause",
+  });
+  assert.deepEqual(recommendations.map((item) => item.articleId), ["perimenopause-2", "perimenopause-1", "perimenopause-3"]);
+  assert.ok(recommendations.every((item) => item.articleId.startsWith("perimenopause-")));
+});

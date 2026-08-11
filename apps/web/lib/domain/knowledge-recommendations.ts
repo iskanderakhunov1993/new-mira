@@ -1,5 +1,6 @@
 import type { CyclePhase } from "./cycle-phase";
 import type { DomainEntry } from "./types";
+import type { LifecycleMode } from "./lifecycle-mode";
 
 export type KnowledgeRecommendation = {
   articleId: string;
@@ -19,13 +20,27 @@ const fallbackArticles: KnowledgeRecommendation[] = [
   { articleId: "daily-period-1", reason: "Практический материал" },
 ];
 
-export function buildKnowledgeRecommendations(options: { entries: DomainEntry[]; today: string; phase?: CyclePhase }): KnowledgeRecommendation[] {
+const perimenopauseFallback: KnowledgeRecommendation[] = [
+  { articleId: "perimenopause-1", reason: "О вашем текущем периоде жизни" },
+  { articleId: "perimenopause-2", reason: "Как наблюдать приливы" },
+  { articleId: "perimenopause-3", reason: "Сон и настроение" },
+];
+
+export function buildKnowledgeRecommendations(options: { entries: DomainEntry[]; today: string; phase?: CyclePhase; lifecycleMode?: LifecycleMode }): KnowledgeRecommendation[] {
   const todayEntry = options.entries.find((entry) => entry.date === options.today);
   const symptoms = new Set(todayEntry?.symptoms ?? []);
   const result: KnowledgeRecommendation[] = [];
   const add = (item: KnowledgeRecommendation) => {
     if (!result.some((current) => current.articleId === item.articleId)) result.push(item);
   };
+
+  if (options.lifecycleMode === "perimenopause" || options.lifecycleMode === "menopause_postmenopause") {
+    if (symptoms.has("Приливы жара") || symptoms.has("Ночная потливость")) add({ articleId: "perimenopause-2", reason: "По сегодняшней отметке самочувствия" });
+    if (symptoms.has("Перепады настроения") || symptoms.has("Усталость") || todayEntry?.sleepHours !== undefined) add({ articleId: "perimenopause-3", reason: "По вашим отметкам сна и настроения" });
+    if (todayEntry?.period === "heavy") add({ articleId: "perimenopause-4", reason: "По отметке кровотечения" });
+    perimenopauseFallback.forEach(add);
+    return result.slice(0, 3);
+  }
 
   if (todayEntry?.period === "heavy") add({ articleId: "flow-1", reason: "По сегодняшней отметке выделений" });
   if ((todayEntry?.pain ?? 0) > 0 || symptoms.has("Спазмы") || symptoms.has("Боль внизу живота")) add({ articleId: "relief-1", reason: "По сегодняшней отметке самочувствия" });

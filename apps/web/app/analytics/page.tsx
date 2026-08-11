@@ -258,7 +258,7 @@ export default function AnalyticsPage() {
     <header className={styles.hero}><div className={styles.heroCopy}><small>{modeDefinition.shortLabel}</small><h1>Наблюдения</h1><h2>{modeDefinition.todayTitle}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Добавить отметку</Link></div></header>
     <ObservationAnalyticsPanel analytics={observationAnalytics} mode={lifecycleMode} />
     <div className={styles.bottomActions}><Link className={cn(buttonVariants({ variant: "outline" }), styles.reportButton)} href="/analytics/report"><FileHeart />Подготовить отчёт врачу</Link></div>
-  </div><AppTabBar active="analytics" /></main>;
+  </div><AppTabBar active="analytics" analyticsLabel="Наблюдения" /></main>;
 
   return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
     <header className={styles.hero}>
