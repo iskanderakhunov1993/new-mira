@@ -5,11 +5,11 @@
   - `/Users/iskander/Desktop/IMG_0182.PNG`
 - Implementation:
   - `http://127.0.0.1:3002/today?demo=1`
-  - `/private/tmp/mira-health-check-entry/design-qa-history-final.png`
-  - `/private/tmp/mira-health-check-entry/design-qa-dynamics-final.png`
+  - `design-qa-history-final.png` (архивная визуальная фиксация)
+  - `design-qa-dynamics-final.png` (архивная визуальная фиксация)
 - Comparison boards:
-  - `/private/tmp/mira-health-check-entry/design-qa-history-comparison-final.png`
-  - `/private/tmp/mira-health-check-entry/design-qa-dynamics-comparison-final.png`
+  - `design-qa-history-comparison-final.png` (архивная визуальная фиксация)
+  - `design-qa-dynamics-comparison-final.png` (архивная визуальная фиксация)
 - Viewport: implementation `684 × 969` CSS px, device scale factor 1.
 - Source pixels: `1206 × 2622`; the relevant regions were cropped and normalized to a width of 684 px before comparison.
 - State: demo profile with one current and three completed cycles. The source and implementation use different cycle values, but the same populated history and dynamics states.

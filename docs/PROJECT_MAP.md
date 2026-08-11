@@ -4,7 +4,7 @@
 
 Этот файл — стартовая карта проекта для разработки и диагностики. Его цель — быстро определить нужный участок кода, не перечитывая весь репозиторий.
 
-Обновлено: 23 июля 2026 года.
+Обновлено: 12 августа 2026 года.
 
 ## 1. Как убедиться, что открыт правильный проект
 
@@ -152,10 +152,10 @@ git diff --check     # whitespace/errors в diff
 
 | Задача | Читать |
 | --- | --- |
-| Today cards | `TODAY_CARDS.md` |
-| Расчёты цикла | `CALCULATION_SPEC.md` |
-| Health/safety flow | `SAFETY_RULES.md` |
-| Проверка релиза | `QA_MATRIX.md`, `PRODUCTION_CHECKLIST.md` |
+| Today cards | `specs/TODAY_CARDS.md` |
+| Расчёты цикла | `specs/CALCULATION_SPEC.md` |
+| Health/safety flow | `specs/SAFETY_RULES.md` |
+| Проверка релиза | `specs/QA_MATRIX.md`, `specs/PRODUCTION_CHECKLIST.md` |
 | Любая инженерная задача | этот файл и ближайшие связанные исходники |
 | Новая идея или продуктовая задача | `BACKLOG.md`, затем бэклог нужной страницы в `backlog/pages/` |
 

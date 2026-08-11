@@ -55,10 +55,10 @@ npm run build    # production-сборка
 ## Продуктовая документация
 
 - [Карта проекта для разработки](docs/PROJECT_MAP.md) — источник истины, архитектура, маршруты, данные, авторизация, команды и release checklist.
-- [Блок «Полезное сегодня»](TODAY_CARDS.md) — логика четырёх карточек, условия показа, переходы, safety-ограничения и локальный preview-режим.
-- [Спецификация расчётов](CALCULATION_SPEC.md) — правила расчёта цикла и прогнозов.
-- [Правила безопасности](SAFETY_RULES.md) — сценарии боли, задержки и обильных месячных.
-- [QA-матрица](QA_MATRIX.md) и [production checklist](PRODUCTION_CHECKLIST.md) — проверка основных flows перед релизом.
+- [Блок «Полезное сегодня»](docs/specs/TODAY_CARDS.md) — логика четырёх карточек, условия показа, переходы, safety-ограничения и локальный preview-режим.
+- [Спецификация расчётов](docs/specs/CALCULATION_SPEC.md) — правила расчёта цикла и прогнозов.
+- [Правила безопасности](docs/specs/SAFETY_RULES.md) — сценарии боли, задержки и обильных месячных.
+- [QA-матрица](docs/specs/QA_MATRIX.md) и [production checklist](docs/specs/PRODUCTION_CHECKLIST.md) — проверка основных flows перед релизом.
 
 ## Простой Git-flow
 
