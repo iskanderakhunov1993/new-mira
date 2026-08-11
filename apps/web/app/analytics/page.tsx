@@ -154,10 +154,16 @@ function SymptomAnalyticsPanel({ analytics }: { analytics: SymptomAnalytics }) {
 
 function ObservationAnalyticsPanel({ analytics, mode }: { analytics: LifecycleObservationAnalytics; mode: LifecycleMode }) {
   const enoughData = analytics.trackedDays >= 7 && analytics.trackedWeeks >= 3;
-  const title = mode === "perimenopause" ? "Динамика симптомов" : mode === "menopause_postmenopause" ? "Динамика самочувствия" : "Ваши наблюдения";
+  const content = mode === "pregnancy"
+    ? { title: "Самочувствие во время беременности", empty: "Пока нет отметок для динамики. Начните с самочувствия, сна или лекарств, если это важно вам." }
+    : mode === "postpartum"
+      ? { title: "Восстановление и ресурс", empty: "Пока нет отметок для динамики. Начните с самочувствия, сна, настроения или кормления — только с того, что важно вам." }
+      : mode === "perimenopause"
+        ? { title: "Динамика симптомов", empty: "Пока нет отметок для динамики. Начните с приливов, сна, настроения или другого важного симптома." }
+        : { title: "Динамика самочувствия", empty: "Пока нет отметок для динамики. Начните с приливов, сна, настроения или другого важного симптома." };
   return <section className={styles.observationSection}>
-    <header className={styles.symptomHeader}><div><small>{enoughData ? "По вашим отметкам" : "Собираем личную картину"}</small><h2>{title}</h2><p>Сравниваем только фактически отмеченные дни за последние 6 недель.</p></div><Link href="/diary?section=symptoms">Добавить отметку <ChevronRight /></Link></header>
-    {!analytics.topSymptoms.length ? <div className={styles.symptomEmpty}>Пока нет отметок для динамики. Начните с приливов, сна, настроения или другого важного симптома.</div> : <>
+    <header className={styles.symptomHeader}><div><small>{enoughData ? "По вашим отметкам" : "Собираем личную картину"}</small><h2>{content.title}</h2><p>Сравниваем только фактически отмеченные дни за последние 6 недель.</p></div><Link href="/diary?section=symptoms">Добавить отметку <ChevronRight /></Link></header>
+    {!analytics.topSymptoms.length ? <div className={styles.symptomEmpty}>{content.empty}</div> : <>
       <div className={styles.observationSummary}><strong>{analytics.trackedDays}</strong><span>дней с отметками</span><i /><strong>{analytics.trackedWeeks}</strong><span>недель наблюдения</span></div>
       <div className={styles.observationRows}>{analytics.topSymptoms.map((symptom) => { const max = Math.max(1, ...symptom.weeks); return <article key={symptom.key}><div><strong>{symptom.name}</strong><span>{formatDays(symptom.days)}{symptom.averageIntensity ? ` · выраженность ${formatDecimal(symptom.averageIntensity)}/3` : ""}</span></div><div aria-label={`${symptom.name}: отметки по неделям`}>{symptom.weeks.map((count, index) => <i key={index}><b style={{ height: `${Math.max(8, (count / max) * 100)}%` }} /><span className="sr-only">Неделя {index + 1}: {count}</span></i>)}</div></article>; })}</div>
       <p className={styles.symptomBasis}>{enoughData ? "Это личная динамика, а не диагноз. Пропущенные дни не считаются днями без симптома." : `Для первого устойчивого сравнения нужно хотя бы 7 дней отметок в 3 разных неделях. Сейчас: ${analytics.trackedDays} дней в ${analytics.trackedWeeks} неделях.`}</p>

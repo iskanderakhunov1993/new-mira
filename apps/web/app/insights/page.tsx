@@ -153,6 +153,13 @@ function PlanningInsight({ summary }: { summary: FertilityTrackingSummary }) {
   </section>;
 }
 
+function observationModeCopy(mode: LifecycleMode) {
+  if (mode === "pregnancy") return { title: "Самочувствие во время беременности", empty: "Начните с одной записи о самочувствии, сне или лекарствах — если это полезно вам." };
+  if (mode === "postpartum") return { title: "Восстановление и ресурс", empty: "Начните с одной записи о самочувствии, сне, настроении или кормлении — без оценки и давления." };
+  if (mode === "perimenopause") return { title: "Динамика симптомов", empty: "Начните с приливов, сна, настроения или другого важного симптома." };
+  return { title: "Динамика самочувствия", empty: "Начните с приливов, сна, настроения или другого важного симптома." };
+}
+
 export default function InsightsPage() {
   const [profile, setProfile] = useState<MiraProfile | null>(null);
   const [interactions, setInteractions] = useState<Map<string, InsightInteraction>>(new Map());
@@ -202,6 +209,7 @@ export default function InsightsPage() {
   const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
+  const observationCopy = observationModeCopy(lifecycleMode);
   const observationReady = observationAnalytics.trackedDays >= 5 && observationAnalytics.trackedWeeks >= 2;
   const ready = modeDefinition.analyticsFocus === "cycle" ? personalization.completed.length >= 3 : observationReady;
   const privateInsightsEnabled = Boolean(profile?.preferences?.privateInsights && profile?.consents?.sensitiveInsights);
@@ -272,7 +280,7 @@ export default function InsightsPage() {
 
             {lifecycleMode === "trying_to_conceive" ? <PlanningInsight summary={fertilityTracking} /> : modeDefinition.analyticsFocus !== "cycle" ? <>
               <section aria-labelledby="main-insight-heading" className={styles.feedSection}>
-                <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">Что Mira заметила</h2></div></div>
+                <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">{observationCopy.title}</h2></div></div>
                 {observationReady && observationAnalytics.topSymptoms[0] ? <Card className={styles.primaryCard}>
                   <CardHeader className={styles.primaryHeader}>
                     <Badge className={styles.patternBadge} variant="secondary">По вашим отметкам</Badge>
@@ -282,10 +290,10 @@ export default function InsightsPage() {
                   </CardHeader>
                   <CardContent className={styles.primaryContent}>
                     <div className={styles.confidenceRow}><div><strong>{observationAnalytics.trackedDays} дней с отметками</strong><span>{observationAnalytics.trackedWeeks} недели наблюдений</span></div><Progress className={styles.confidenceProgress} value={Math.min(100, observationAnalytics.trackedWeeks / 4 * 100)}><ProgressLabel>Достаточность данных</ProgressLabel><ProgressValue>{(_formattedValue, value) => `${value ?? 0}%`}</ProgressValue></Progress></div>
-                    <Accordion className={styles.evidenceAccordion}><AccordionItem value="evidence"><AccordionTrigger className={styles.evidenceTrigger} onClick={() => void trackProductEvent("insight_evidence_opened", "/insights")}>Почему Mira это показывает</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>Основание</strong>Только ваши сохранённые отметки за последние недели.</p><p><strong>Что можно сделать</strong>Продолжайте отмечать приливы, сон и настроение, чтобы увидеть динамику.</p></AccordionContent></AccordionItem></Accordion>
+                    <Accordion className={styles.evidenceAccordion}><AccordionItem value="evidence"><AccordionTrigger className={styles.evidenceTrigger} onClick={() => void trackProductEvent("insight_evidence_opened", "/insights")}>Почему Mira это показывает</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>Основание</strong>Только ваши сохранённые отметки за последние недели.</p><p><strong>Что можно сделать</strong>{lifecycleMode === "pregnancy" ? "Продолжайте отмечать самочувствие, сон и лекарства, чтобы подготовить вопросы врачу." : lifecycleMode === "postpartum" ? "Продолжайте отмечать самочувствие, сон, настроение и кормление, если это полезно вам." : "Продолжайте отмечать приливы, сон и настроение, чтобы увидеть динамику."}</p></AccordionContent></AccordionItem></Accordion>
                   </CardContent>
                   <CardFooter className={styles.primaryFooter}><Link className={styles.primaryCta} href="/analytics" onClick={() => void trackProductEvent("insight_detail_opened", "/insights")}>Посмотреть наблюдения <ArrowRight /></Link></CardFooter>
-                </Card> : <Card className={styles.emptyCard}><CardContent><Sparkles /><h2>Собираем картину самочувствия</h2><p>{observationAnalytics.trackedDays} дней с отметками · {observationAnalytics.trackedWeeks} недели. Для первого наблюдения нужно отмечать самочувствие хотя бы в 5 днях на протяжении 2 недель.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card>}
+                </Card> : <Card className={styles.emptyCard}><CardContent><Sparkles /><h2>{observationCopy.title}</h2><p>{observationCopy.empty} Сейчас: {observationAnalytics.trackedDays} дней с отметками · {observationAnalytics.trackedWeeks} недели.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card>}
               </section>
               {observationAnalytics.topSymptoms.length > 1 && <section aria-labelledby="more-insights-heading" className={styles.secondarySection}><div className={styles.sectionHeading}><div><small>Ещё по вашим отметкам</small><h2 id="more-insights-heading">Другие наблюдения</h2></div></div><div className={styles.secondaryList}>{observationAnalytics.topSymptoms.slice(1, 4).map((item) => <Link className={styles.secondaryInsight} href="/analytics" key={item.key}><span className={styles.secondaryPattern}><Lightbulb /></span><span><small>{item.days} дней за последние недели</small><strong>{item.name}</strong></span><ChevronRight /></Link>)}</div></section>}
             </> : primary ? <>

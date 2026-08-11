@@ -67,7 +67,8 @@ export default function DoctorReportPage() {
 
   const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
-  const observationMode = modeDefinition.analyticsFocus === "observations";
+  const observationMode = modeDefinition.analyticsFocus !== "cycle";
+  const symptomObservationMode = modeDefinition.analyticsFocus === "observations";
 
   const report = useMemo(() => {
     const allEntries = profile?.entries ?? [];
@@ -102,16 +103,18 @@ export default function DoctorReportPage() {
     const coverage = Math.min(100, Math.round((new Set(entries.map((entry) => entry.date)).size / Math.max(1, daysBetween(fromKey, lastDate) + 1)) * 100));
     const personalization = buildPersonalization(allEntries);
     const questions = [
-      observationMode && (symptomCounts.get("Приливы жара") ?? 0) >= 3 ? `Приливы жара отмечены в ${symptomCounts.get("Приливы жара")} днях: какие варианты наблюдения или помощи стоит обсудить?` : null,
-      observationMode && ((symptomCounts.get("Ночная потливость") ?? 0) >= 2 || sleep.length >= 3) ? "Есть отметки сна или ночной потливости: какие изменения важно отслеживать дальше?" : null,
-      observationMode && periodSignals.hourly > 0 ? "Была отмечена смена средства каждый час: нужна ли дополнительная оценка кровотечения?" : null,
+      symptomObservationMode && (symptomCounts.get("Приливы жара") ?? 0) >= 3 ? `Приливы жара отмечены в ${symptomCounts.get("Приливы жара")} днях: какие варианты наблюдения или помощи стоит обсудить?` : null,
+      symptomObservationMode && ((symptomCounts.get("Ночная потливость") ?? 0) >= 2 || sleep.length >= 3) ? "Есть отметки сна или ночной потливости: какие изменения важно отслеживать дальше?" : null,
+      symptomObservationMode && periodSignals.hourly > 0 ? "Была отмечена смена средства каждый час: нужна ли дополнительная оценка кровотечения?" : null,
+      lifecycleMode === "pregnancy" && (symptomCounts.get("Тошнота") ?? 0) >= 3 ? `Тошнота отмечена в ${symptomCounts.get("Тошнота")} днях: что стоит обсудить на следующем приёме?` : null,
+      lifecycleMode === "postpartum" && sleep.length >= 3 ? "Есть несколько отметок сна: какие способы поддержки и восстановления стоит обсудить?" : null,
       strongImpactDays > 0 ? `Боль мешала обычным делам в ${strongImpactDays} дн.: стоит ли обсудить план облегчения?` : null,
       pain.length >= 3 ? `Средняя отмеченная боль — ${(pain.reduce((sum, entry) => sum + (entry.pain ?? 0), 0) / pain.length).toFixed(1)} из 10: какие признаки важно отслеживать?` : null,
       personalization.patterns[0] ? `Повторяется «${personalization.patterns[0].name}» в ${personalization.patterns[0].matchedCycles} из ${personalization.patterns[0].evaluatedCycles} циклов: требует ли это дополнительного наблюдения?` : null,
       personalization.sleep.difference && personalization.sleep.difference >= 1 ? `В дни с усталостью сон короче на ${personalization.sleep.difference.toFixed(1)} ч: что стоит учитывать?` : null,
     ].filter((question): question is string => Boolean(question));
     return { fromKey, lastDate, entries, cycles, completed, pain, sleep, symptoms, symptomTimeline, medicationIntakes, activityDays, contraceptionDays, testDays, intimacyDays, moods, flowCounts, periodSignals, painLocations, painTypes, strongImpactDays, coverage, personalization, questions, generalAssessments, intimateAssessments };
-  }, [profile, assessments, months, observationMode]);
+  }, [profile, assessments, months, lifecycleMode, symptomObservationMode]);
 
   const toggle = (id: ReportKey) => setSelected((current) => ({ ...current, [id]: !current[id] }));
   const selectedCount = Object.values(selected).filter(Boolean).length;

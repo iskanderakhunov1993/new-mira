@@ -38,6 +38,18 @@ const planningFallback: KnowledgeRecommendation[] = [
   { articleId: "fertility-3", reason: "Подготовка к беременности" },
 ];
 
+const pregnancyFallback: KnowledgeRecommendation[] = [
+  { articleId: "pregnancy-1", reason: "Бережное наблюдение за самочувствием" },
+  { articleId: "pregnancy-2", reason: "О лекарствах и вопросах врачу" },
+  { articleId: "pregnancy-4", reason: "Когда лучше не откладывать помощь" },
+];
+
+const postpartumFallback: KnowledgeRecommendation[] = [
+  { articleId: "postpartum-1", reason: "О восстановлении после родов" },
+  { articleId: "postpartum-2", reason: "О сне и личном ресурсе" },
+  { articleId: "postpartum-4", reason: "Когда лучше не откладывать помощь" },
+];
+
 export function buildKnowledgeRecommendations(options: { entries: DomainEntry[]; today: string; phase?: CyclePhase; lifecycleMode?: LifecycleMode }): KnowledgeRecommendation[] {
   const todayEntry = options.entries.find((entry) => entry.date === options.today);
   const symptoms = new Set(todayEntry?.symptoms ?? []);
@@ -65,6 +77,20 @@ export function buildKnowledgeRecommendations(options: { entries: DomainEntry[];
     if (todayEntry?.ovulationTest) add({ articleId: "fertility-1", reason: "По сегодняшней отметке ЛГ-теста" });
     if (todayEntry?.basalTemperature !== undefined) add({ articleId: "fertility-2", reason: "По сегодняшнему измерению температуры" });
     planningFallback.forEach(add);
+    return result.slice(0, 3);
+  }
+
+  if (options.lifecycleMode === "pregnancy") {
+    if (todayEntry?.medicationIntakes?.length) add({ articleId: "pregnancy-2", reason: "По сегодняшней отметке лекарства" });
+    if (symptoms.has("Тошнота") || symptoms.has("Головная боль") || todayEntry?.sleepHours !== undefined) add({ articleId: "pregnancy-1", reason: "По сегодняшней отметке самочувствия" });
+    pregnancyFallback.forEach(add);
+    return result.slice(0, 3);
+  }
+
+  if (options.lifecycleMode === "postpartum") {
+    if (todayEntry?.sleepHours !== undefined) add({ articleId: "postpartum-2", reason: "По сегодняшней отметке сна" });
+    if (symptoms.has("Усталость") || symptoms.has("Мало энергии") || todayEntry?.mood) add({ articleId: "postpartum-1", reason: "По сегодняшней отметке самочувствия" });
+    postpartumFallback.forEach(add);
     return result.slice(0, 3);
   }
 

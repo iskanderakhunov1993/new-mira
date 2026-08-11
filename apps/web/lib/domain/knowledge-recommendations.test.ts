@@ -46,3 +46,21 @@ test("planning recommendations stay inside the fertility collection", () => {
   });
   assert.deepEqual(recommendations.map((item) => item.articleId), ["fertility-1", "fertility-2", "fertility-3"]);
 });
+
+test("pregnancy recommendations avoid cycle forecast materials", () => {
+  const recommendations = buildKnowledgeRecommendations({
+    entries: [{ date: "2026-07-22", symptoms: ["Тошнота"], medicationIntakes: [{ name: "Препарат", time: "09:00" }] }],
+    today: "2026-07-22",
+    lifecycleMode: "pregnancy",
+  });
+  assert.deepEqual(recommendations.map((item) => item.articleId), ["pregnancy-2", "pregnancy-1", "pregnancy-4"]);
+});
+
+test("postpartum recommendations keep the recovery focus", () => {
+  const recommendations = buildKnowledgeRecommendations({
+    entries: [{ date: "2026-07-22", sleepHours: 4, symptoms: ["Усталость"] }],
+    today: "2026-07-22",
+    lifecycleMode: "postpartum",
+  });
+  assert.deepEqual(recommendations.map((item) => item.articleId), ["postpartum-2", "postpartum-1", "postpartum-4"]);
+});
