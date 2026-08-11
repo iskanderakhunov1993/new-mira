@@ -15,6 +15,7 @@ import { buildCycleHistorySummary, CycleRecord, daysBetween, formatCycleDate } f
 import { calculateCycle } from "@/lib/domain/cycle-engine";
 import { buildCycleAttention, buildCyclePeriodStats, buildCycleReliability, type CyclePeriod } from "@/lib/domain/cycle-period-stats";
 import { buildSymptomAnalytics, type SymptomAnalytics } from "@/lib/domain/symptom-analytics";
+import { buildLifecycleObservationAnalytics, type LifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import { cn } from "@/lib/utils";
 import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import styles from "./analytics.module.css";
@@ -150,6 +151,19 @@ function SymptomAnalyticsPanel({ analytics }: { analytics: SymptomAnalytics }) {
   </section>;
 }
 
+function ObservationAnalyticsPanel({ analytics, mode }: { analytics: LifecycleObservationAnalytics; mode: LifecycleMode }) {
+  const enoughData = analytics.trackedDays >= 7 && analytics.trackedWeeks >= 3;
+  const title = mode === "perimenopause" ? "Динамика симптомов" : mode === "menopause_postmenopause" ? "Динамика самочувствия" : "Ваши наблюдения";
+  return <section className={styles.observationSection}>
+    <header className={styles.symptomHeader}><div><small>{enoughData ? "По вашим отметкам" : "Собираем личную картину"}</small><h2>{title}</h2><p>Сравниваем только фактически отмеченные дни за последние 6 недель.</p></div><Link href="/diary?section=symptoms">Добавить отметку <ChevronRight /></Link></header>
+    {!analytics.topSymptoms.length ? <div className={styles.symptomEmpty}>Пока нет отметок для динамики. Начните с приливов, сна, настроения или другого важного симптома.</div> : <>
+      <div className={styles.observationSummary}><strong>{analytics.trackedDays}</strong><span>дней с отметками</span><i /><strong>{analytics.trackedWeeks}</strong><span>недель наблюдения</span></div>
+      <div className={styles.observationRows}>{analytics.topSymptoms.map((symptom) => { const max = Math.max(1, ...symptom.weeks); return <article key={symptom.key}><div><strong>{symptom.name}</strong><span>{formatDays(symptom.days)}{symptom.averageIntensity ? ` · выраженность ${formatDecimal(symptom.averageIntensity)}/3` : ""}</span></div><div aria-label={`${symptom.name}: отметки по неделям`}>{symptom.weeks.map((count, index) => <i key={index}><b style={{ height: `${Math.max(8, (count / max) * 100)}%` }} /><span className="sr-only">Неделя {index + 1}: {count}</span></i>)}</div></article>; })}</div>
+      <p className={styles.symptomBasis}>{enoughData ? "Это личная динамика, а не диагноз. Пропущенные дни не считаются днями без симптома." : `Для первого устойчивого сравнения нужно хотя бы 7 дней отметок в 3 разных неделях. Сейчас: ${analytics.trackedDays} дней в ${analytics.trackedWeeks} неделях.`}</p>
+    </>}
+  </section>;
+}
+
 function CycleHistoryList({ cycles, selectedStart, onSelect, limit }: { cycles: CycleRecord[]; selectedStart?: string; onSelect: (cycle: CycleRecord) => void; limit?: number }) {
   const visible = limit ? cycles.slice(0, limit) : cycles;
   return <div className={styles.historyTable}>
@@ -212,6 +226,7 @@ export default function AnalyticsPage() {
   const chartCycles = periodStats.cycles;
   const recentTrackedCycles = cycles.slice(-3);
   const symptomAnalytics = useMemo(() => buildSymptomAnalytics(completed), [completed]);
+  const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(profile?.entries ?? []), [profile]);
   const personalRange = periodStats.range ? `${periodStats.range.min}–${periodStats.range.max} дней` : "—";
   const rhythm = getRhythmInsight(periodStats.cycles);
   const attention = buildCycleAttention(periodStats.cycles);
@@ -241,7 +256,8 @@ export default function AnalyticsPage() {
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   if (modeDefinition.analyticsFocus !== "cycle") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
     <header className={styles.hero}><div className={styles.heroCopy}><small>{modeDefinition.shortLabel}</small><h1>Наблюдения</h1><h2>{modeDefinition.todayTitle}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Добавить отметку</Link></div></header>
-    <section className="analytics-empty"><Sparkles /><h2>Личная картина собирается постепенно</h2><p>{modeDefinition.todayDescription}</p><div><Link href="/diary?section=symptoms">Отметить самочувствие</Link><Link href="/analytics/report">Подготовить отчёт врачу</Link></div></section>
+    <ObservationAnalyticsPanel analytics={observationAnalytics} mode={lifecycleMode} />
+    <div className={styles.bottomActions}><Link className={cn(buttonVariants({ variant: "outline" }), styles.reportButton)} href="/analytics/report"><FileHeart />Подготовить отчёт врачу</Link></div>
   </div><AppTabBar active="analytics" /></main>;
 
   return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
