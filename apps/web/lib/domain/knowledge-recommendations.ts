@@ -26,6 +26,12 @@ const perimenopauseFallback: KnowledgeRecommendation[] = [
   { articleId: "perimenopause-3", reason: "Сон и настроение" },
 ];
 
+const adolescentFallback: KnowledgeRecommendation[] = [
+  { articleId: "adolescent-1", reason: "Полезно для начала" },
+  { articleId: "adolescent-2", reason: "О первых циклах простыми словами" },
+  { articleId: "adolescent-3", reason: "Комфорт во время месячных" },
+];
+
 export function buildKnowledgeRecommendations(options: { entries: DomainEntry[]; today: string; phase?: CyclePhase; lifecycleMode?: LifecycleMode }): KnowledgeRecommendation[] {
   const todayEntry = options.entries.find((entry) => entry.date === options.today);
   const symptoms = new Set(todayEntry?.symptoms ?? []);
@@ -33,6 +39,13 @@ export function buildKnowledgeRecommendations(options: { entries: DomainEntry[];
   const add = (item: KnowledgeRecommendation) => {
     if (!result.some((current) => current.articleId === item.articleId)) result.push(item);
   };
+
+  if (options.lifecycleMode === "adolescent") {
+    if (todayEntry?.period === "heavy") add({ articleId: "adolescent-5", reason: "По сегодняшней отметке кровотечения" });
+    if ((todayEntry?.pain ?? 0) > 0 || symptoms.has("Спазмы")) add({ articleId: "adolescent-4", reason: "По сегодняшней отметке самочувствия" });
+    adolescentFallback.forEach(add);
+    return result.slice(0, 3);
+  }
 
   if (options.lifecycleMode === "perimenopause" || options.lifecycleMode === "menopause_postmenopause") {
     if (symptoms.has("Приливы жара") || symptoms.has("Ночная потливость")) add({ articleId: "perimenopause-2", reason: "По сегодняшней отметке самочувствия" });

@@ -215,7 +215,7 @@ export default function TodayPage() {
             <Link href="/insights">Все <ChevronRight /></Link>
           </div>
           {modeDefinition.analyticsFocus === "cycle" && personalization.patterns[0]
-            ? <SymptomPatternCard pattern={personalization.patterns[0]} showCycleContext />
+            ? <SymptomPatternCard pattern={personalization.patterns[0]} showCycleContext showFertilityContext={lifecycleMode !== "adolescent"} />
             : modeDefinition.analyticsFocus !== "cycle" && observationAnalytics.topSymptoms[0]
               ? <div className="today-patterns-empty"><strong>{observationAnalytics.topSymptoms[0].name}</strong><p>Отмечено в {observationAnalytics.topSymptoms[0].days} днях за последние недели. Откройте наблюдения, чтобы увидеть динамику без привязки к циклу.</p><Link href="/analytics">Посмотреть динамику</Link></div>
               : <div className="today-patterns-empty"><strong>Закономерности пока собираются</strong><p>{modeDefinition.analyticsFocus === "cycle" ? "Отмечайте симптомы в течение нескольких циклов — Mira покажет только подтверждённые повторения." : "Отмечайте приливы, сон и настроение несколько недель — Mira покажет только устойчивые личные повторения."}</p><Link href="/diary?section=symptoms">Добавить отметку</Link></div>}

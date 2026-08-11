@@ -17,3 +17,8 @@ test("previews hiding the forecast without deleting history", () => {
   assert.deepEqual(preview.removedPrograms, ["pms"]);
   assert.equal(preview.forecastWillHide, true);
   });
+
+test("adolescent mode gets a safe default goal and no contraception program", () => {
+  assert.equal(normalizeGoalForMode("adolescent", "avoid_pregnancy"), "learn_cycle_safely");
+  assert.deepEqual(normalizeProgramsForMode("adolescent", ["pms", "contraception", "iron"]), ["pms", "iron"]);
+});

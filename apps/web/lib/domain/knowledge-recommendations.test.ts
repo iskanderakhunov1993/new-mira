@@ -27,3 +27,13 @@ test("keeps perimenopause recommendations free from cycle and fertility content"
   assert.deepEqual(recommendations.map((item) => item.articleId), ["perimenopause-2", "perimenopause-1", "perimenopause-3"]);
   assert.ok(recommendations.every((item) => item.articleId.startsWith("perimenopause-")));
 });
+
+test("adolescent recommendations stay inside the first-cycle collection", () => {
+  const recommendations = buildKnowledgeRecommendations({
+    entries: [{ date: "2026-07-22", period: "heavy", pain: 6 }],
+    today: "2026-07-22",
+    lifecycleMode: "adolescent",
+  });
+  assert.deepEqual(recommendations.map((item) => item.articleId), ["adolescent-5", "adolescent-4", "adolescent-1"]);
+  assert.ok(recommendations.every((item) => item.articleId.startsWith("adolescent-")));
+});

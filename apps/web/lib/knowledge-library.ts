@@ -13,6 +13,7 @@ export const knowledgeEditorialStatus = {
 } as const;
 
 export const knowledgeTopics = [
+  { id: "adolescent", title: "Первый цикл", description: "Первые месячные, самочувствие и понятные ответы" },
   { id: "cycle", title: "Цикл", description: "Фазы, гормоны и личная норма" },
   { id: "period", title: "Месячные", description: "Комфорт, гигиена и повседневная жизнь" },
   { id: "discharge", title: "Выделения", description: "Интенсивность и изменения в течение цикла" },
@@ -29,6 +30,13 @@ export const knowledgeTopics = [
 export type KnowledgeTopicId = (typeof knowledgeTopics)[number]["id"];
 
 export const knowledgeCategories: KnowledgeCategory[] = [
+  { id: "adolescent", title: "Первый цикл", description: "Спокойные объяснения о первых месячных и изменениях тела без стыда и медицинских выводов.", topicId: "adolescent", articles: [
+    "Первые месячные: что происходит и как подготовиться",
+    "Почему цикл в первые годы может быть нерегулярным",
+    "Прокладки, тампоны и менструальное бельё: как выбрать",
+    "Что можно сделать при боли во время месячных",
+    "Когда кровотечение или боль важно обсудить со взрослым и врачом",
+  ] },
   { id: "cycle-basics", title: "Менструальный цикл", description: "Как работает цикл, его фазы, гормоны и изменения с возрастом.", topicId: "cycle", articles: [
     "Что такое менструальный цикл и зачем его отслеживать",
     "Четыре фазы цикла простыми словами",

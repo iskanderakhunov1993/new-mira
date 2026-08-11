@@ -1,4 +1,5 @@
 export const lifecycleModes = [
+  "adolescent",
   "cycle",
   "trying_to_conceive",
   "pregnancy",
@@ -43,6 +44,18 @@ export type LifecycleModeDefinition = {
 };
 
 export const lifecycleModeDefinitions: Record<LifecycleMode, LifecycleModeDefinition> = {
+  adolescent: {
+    label: "Первый цикл и подростковый период", shortLabel: "Первый цикл", description: "Месячные, самочувствие и понятные объяснения без лишних взрослых разделов.",
+    todayTitle: "Мой цикл и самочувствие", todayDescription: "Отмечайте месячные и самочувствие. Нерегулярность в первые годы бывает часто, а Mira поможет сохранить факты и вопросы.",
+    diarySections: ["period", "symptoms", "mood", "sleep", "digestion", "discharge", "energy", "medication", "notes"],
+    quickActions: [
+      { id: "period", label: "Отметить\nмесячные", href: "/calendar?action=period", icon: "period" },
+      { id: "wellbeing", label: "Самочувствие", href: "/diary?section=symptoms", icon: "symptoms" },
+      { id: "mood", label: "Настроение", href: "/diary?section=mood", icon: "mood" },
+      { id: "concern", label: "Мне\nплохо", href: "/concerns", icon: "concern" },
+    ],
+    quickFeelings: ["Спазмы", "Усталость", "Перепады настроения", "Вздутие"], supportsCycleForecast: true, allowsCycleHistory: true, supportsFertilityTools: false, supportsBasalTemperature: false, supportsPregnancyTest: false, analyticsFocus: "cycle",
+  },
   cycle: {
     label: "Цикл и самочувствие", shortLabel: "Цикл", description: "Месячные, симптомы, личные закономерности и осторожные прогнозы.",
     todayTitle: "Ваш цикл сегодня", todayDescription: "Отмечайте самочувствие и наблюдайте изменения в своём темпе.",

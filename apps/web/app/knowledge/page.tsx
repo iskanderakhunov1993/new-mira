@@ -12,6 +12,7 @@ import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lif
 
 const primaryTopicIds: KnowledgeTopicId[] = ["cycle", "period", "wellbeing", "pms", "important", "fertility"];
 const perimenopauseTopicIds: KnowledgeTopicId[] = ["perimenopause", "wellbeing", "important", "conditions", "sexual-health"];
+const adolescentTopicIds: KnowledgeTopicId[] = ["adolescent", "period", "wellbeing", "pms", "important"];
 
 export default function KnowledgePage() {
   const [query, setQuery] = useState("");
@@ -40,7 +41,8 @@ export default function KnowledgePage() {
   }, [activeTopic, query]);
   const isBrowsing = showAllArticles || activeTopic !== "all" || query.trim().length > 0;
   const activeTopicTitle = knowledgeTopics.find((topic) => topic.id === activeTopic)?.title;
-  const displayedTopics = showAllTopics ? knowledgeTopics : knowledgeTopics.filter((topic) => (modeDefinition.analyticsFocus === "observations" ? perimenopauseTopicIds : primaryTopicIds).includes(topic.id));
+  const relevantTopicIds = lifecycleMode === "adolescent" ? adolescentTopicIds : modeDefinition.analyticsFocus === "observations" ? perimenopauseTopicIds : primaryTopicIds;
+  const displayedTopics = showAllTopics ? knowledgeTopics : knowledgeTopics.filter((topic) => relevantTopicIds.includes(topic.id));
 
   useEffect(() => {
     if (!isBrowsing || !shouldScrollToResultsRef.current) return;
@@ -68,8 +70,8 @@ export default function KnowledgePage() {
 
   return <main className="knowledge-page"><div className="knowledge-shell">
     <header className="knowledge-header"><h1>Знания</h1></header>
-    <label className="knowledge-search"><Search /><input aria-label="Поиск по статьям" value={query} onChange={(event) => { setQuery(event.target.value); setActiveTopic("all"); setShowAllArticles(false); }} placeholder={modeDefinition.analyticsFocus === "observations" ? "Поиск: приливы, сон, настроение…" : "Поиск: ПМС, овуляция, боль…"} /><span>{knowledgeArticles.length} материалов</span></label>
-    {!query.trim() && <section className="knowledge-now" aria-labelledby="knowledge-now-title"><div className="knowledge-now-heading"><div><span>{modeDefinition.shortLabel}</span><h2 id="knowledge-now-title">Подходит сейчас</h2><p>{modeDefinition.analyticsFocus === "observations" ? "Материалы о самочувствии в текущем периоде жизни и ваших отметках. Это подборка для чтения, а не медицинский вывод." : "Материалы по текущему циклу и сегодняшним отметкам. Это подборка для чтения, а не медицинский вывод."}</p></div></div>{profileStatus === "loading" ? <div className="knowledge-now-state">Подбираем материалы…</div> : profileStatus === "error" ? <div className="knowledge-now-state">Не удалось загрузить персональную подборку. Все статьи доступны ниже.</div> : <div className="knowledge-now-grid">{recommendedArticles.map(({ article, reason }) => <Link className="knowledge-now-card" href={`/knowledge/${article.id}`} key={article.id}><small>{reason}</small><h3>{article.title}</h3><span>{article.category} · {article.time}</span><ArrowUpRight /></Link>)}</div>}</section>}
+    <label className="knowledge-search"><Search /><input aria-label="Поиск по статьям" value={query} onChange={(event) => { setQuery(event.target.value); setActiveTopic("all"); setShowAllArticles(false); }} placeholder={lifecycleMode === "adolescent" ? "Поиск: первые месячные, боль, ПМС…" : modeDefinition.analyticsFocus === "observations" ? "Поиск: приливы, сон, настроение…" : "Поиск: ПМС, овуляция, боль…"} /><span>{knowledgeArticles.length} материалов</span></label>
+    {!query.trim() && <section className="knowledge-now" aria-labelledby="knowledge-now-title"><div className="knowledge-now-heading"><div><span>{modeDefinition.shortLabel}</span><h2 id="knowledge-now-title">Подходит сейчас</h2><p>{lifecycleMode === "adolescent" ? "Понятные материалы о первых циклах, самочувствии и ситуациях, когда лучше попросить помощи." : modeDefinition.analyticsFocus === "observations" ? "Материалы о самочувствии в текущем периоде жизни и ваших отметках. Это подборка для чтения, а не медицинский вывод." : "Материалы по текущему циклу и сегодняшним отметкам. Это подборка для чтения, а не медицинский вывод."}</p></div></div>{profileStatus === "loading" ? <div className="knowledge-now-state">Подбираем материалы…</div> : profileStatus === "error" ? <div className="knowledge-now-state">Не удалось загрузить персональную подборку. Все статьи доступны ниже.</div> : <div className="knowledge-now-grid">{recommendedArticles.map(({ article, reason }) => <Link className="knowledge-now-card" href={`/knowledge/${article.id}`} key={article.id}><small>{reason}</small><h3>{article.title}</h3><span>{article.category} · {article.time}</span><ArrowUpRight /></Link>)}</div>}</section>}
     {!query.trim() && <button className="knowledge-safety-shortcut" onClick={() => browseTopic("important")} type="button"><ShieldAlert /><span><strong>Когда нужна помощь</strong><small>Симптомы, которые не стоит откладывать</small></span><ArrowRight /></button>}
     {!query.trim() && <section className="knowledge-topics" aria-labelledby="knowledge-topics-title">
       <div className="article-heading"><div><small>Навигация</small><h2 id="knowledge-topics-title">Найти ответ</h2></div><span>{knowledgeTopics.length} тем</span></div>

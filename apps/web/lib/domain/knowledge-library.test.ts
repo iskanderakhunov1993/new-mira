@@ -3,8 +3,8 @@ import test from "node:test";
 import { knowledgeArticles, knowledgeEditorialStatus, knowledgeTopics } from "../knowledge-library";
 
 test("uses the curated visual topics for the article library", () => {
-  assert.equal(knowledgeTopics.length, 11);
-  assert.equal(new Set(knowledgeTopics.map((topic) => topic.id)).size, 11);
+  assert.equal(knowledgeTopics.length, 12);
+  assert.equal(new Set(knowledgeTopics.map((topic) => topic.id)).size, 12);
 });
 
 test("assigns every article to an existing visual topic", () => {

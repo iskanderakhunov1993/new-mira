@@ -1,6 +1,7 @@
 import type { LifecycleMode } from "@/lib/domain/lifecycle-mode";
 
 export const lifecycleGoals = [
+  "learn_cycle_safely",
   "understand_cycle",
   "manage_symptoms",
   "track_pms",
@@ -18,6 +19,7 @@ export const carePrograms = ["pms", "contraception", "medication", "migraine", "
 export type CareProgram = typeof carePrograms[number];
 
 export const lifecycleGoalCopy: Record<LifecycleGoal, { label: string; description: string }> = {
+  learn_cycle_safely: { label: "Разобраться в цикле", description: "Понятно отмечать месячные и узнавать, что происходит с телом." },
   understand_cycle: { label: "Понимать цикл", description: "Прогноз, история и личная норма." },
   manage_symptoms: { label: "Следить за самочувствием", description: "Симптомы, лекарства и изменения со временем." },
   track_pms: { label: "Наблюдать ПМС", description: "Настроение и симптомы перед месячными." },
@@ -39,6 +41,7 @@ export const careProgramCopy: Record<CareProgram, { label: string; description: 
 };
 
 const goalsByMode: Record<LifecycleMode, readonly LifecycleGoal[]> = {
+  adolescent: ["learn_cycle_safely", "manage_symptoms", "track_pms"],
   cycle: ["understand_cycle", "manage_symptoms", "track_pms", "avoid_pregnancy"],
   trying_to_conceive: ["conceive", "manage_symptoms"],
   pregnancy: ["pregnancy_wellbeing", "manage_symptoms"],
@@ -48,6 +51,7 @@ const goalsByMode: Record<LifecycleMode, readonly LifecycleGoal[]> = {
 };
 
 const programsByMode: Record<LifecycleMode, readonly CareProgram[]> = {
+  adolescent: ["pms", "medication", "migraine", "iron"],
   cycle: ["pms", "contraception", "medication", "migraine", "iron"],
   trying_to_conceive: ["medication", "migraine", "iron"],
   pregnancy: ["medication", "migraine", "iron"],
@@ -79,7 +83,7 @@ export function getLifecycleTransitionPreview(current: LifecycleMode, next: Life
     nextGoal,
     nextPrograms,
     removedPrograms,
-    forecastWillHide: (current === "cycle" || current === "trying_to_conceive") && next !== "cycle" && next !== "trying_to_conceive",
-    forecastWillAppear: current !== "cycle" && current !== "trying_to_conceive" && (next === "cycle" || next === "trying_to_conceive"),
+    forecastWillHide: ["adolescent", "cycle", "trying_to_conceive"].includes(current) && !["adolescent", "cycle", "trying_to_conceive"].includes(next),
+    forecastWillAppear: !["adolescent", "cycle", "trying_to_conceive"].includes(current) && ["adolescent", "cycle", "trying_to_conceive"].includes(next),
   };
 }
