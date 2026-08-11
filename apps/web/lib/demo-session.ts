@@ -3,6 +3,7 @@ import { evaluateAssessment, type AssessmentAnswers, type AssessmentType, type H
 import { buildEntryReplacementPayload } from "@/lib/domain/entry-replacement";
 import type { HealthStage, HealthStageSource, LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import type { MedicationIntake } from "@/lib/domain/medication";
+import { getLifecycleTransitionPreview, type CareProgram, type LifecycleGoal } from "@/lib/domain/lifecycle-personalization";
 
 export type MiraProfile = {
   email?: string;
@@ -12,7 +13,8 @@ export type MiraProfile = {
   cyclePattern?: "regular" | "irregular" | "unknown";
   periodLength?: number;
   weightKg?: number;
-  goal?: string;
+  goal?: LifecycleGoal;
+  carePrograms?: CareProgram[];
   onboardingComplete?: boolean;
   onboardingStep?: number;
   firstPromptDismissed?: boolean;
@@ -134,6 +136,8 @@ function buildLocalDemoProfile(): MiraProfile {
     cycleLength: 28,
     cyclePattern: "irregular",
     periodLength: 4,
+    goal: "understand_cycle",
+    carePrograms: ["pms"],
     entries,
     assessments: [],
     preferences: { cycleForecasts: true, privateInsights: false, todayWidgets: ["water", "movement", "temperature", "weight", "plan"], todayHiddenWidgets: [], notifications: defaultNotificationPreferences },
@@ -239,6 +243,7 @@ export async function setLifecycleMode(kind: LifecycleMode, source: Extract<Heal
   if (isLocalDemoMode()) {
     const startedOn = localDate(0);
     const previousActive = current.lifecycle?.active;
+    const preview = getLifecycleTransitionPreview(previousActive?.kind ?? "cycle", kind, current.goal, current.carePrograms);
     const history = [
       {
         id: `demo-stage-${kind}-${Date.now()}`,
@@ -250,7 +255,7 @@ export async function setLifecycleMode(kind: LifecycleMode, source: Extract<Heal
       } satisfies HealthStage,
       ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn) }] : current.lifecycle?.history ?? []),
     ];
-    memoryProfile = { ...current, lifecycle: { active: history[0], history } };
+    memoryProfile = { ...current, goal: preview.nextGoal, carePrograms: preview.nextPrograms, lifecycle: { active: history[0], history } };
     return memoryProfile;
   }
 

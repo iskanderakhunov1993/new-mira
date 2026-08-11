@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/supabase/auth";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { carePrograms, lifecycleGoals } from "@/lib/domain/lifecycle-personalization";
 
 export const runtime = "nodejs";
 
@@ -54,7 +55,8 @@ const profileSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   onboardingComplete: z.boolean().optional(),
   onboardingStep: z.number().int().min(1).max(4).optional(),
-  goal: z.string().max(80).optional(),
+  goal: z.enum(lifecycleGoals).optional(),
+  carePrograms: z.array(z.enum(carePrograms)).max(carePrograms.length).optional(),
   lastPeriod: z.iso.date().nullable().optional(),
   cycleLength: z.number().int().min(15).max(60).optional(),
   cyclePattern: z.enum(["regular", "irregular", "unknown"]).optional(),
@@ -120,6 +122,7 @@ function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
     onboardingComplete: profile.onboardingComplete,
     onboardingStep: profile.onboardingStep,
     goal: profile.goal ?? undefined,
+    carePrograms: profile.carePrograms,
     lastPeriod: profile.lastPeriod?.toISOString().slice(0, 10),
     cycleLength: profile.cycleLength,
     cyclePattern: profile.cyclePattern,
@@ -225,6 +228,7 @@ export async function POST(request: Request) {
         onboardingComplete: payload.onboardingComplete ?? false,
         onboardingStep: payload.onboardingStep ?? 1,
         goal: payload.goal,
+        carePrograms: payload.carePrograms ?? [],
         lastPeriod: payload.lastPeriod ? new Date(`${payload.lastPeriod}T00:00:00.000Z`) : undefined,
         cycleLength: payload.cycleLength ?? 28,
         cyclePattern: payload.cyclePattern ?? "regular",
@@ -250,6 +254,7 @@ export async function POST(request: Request) {
         onboardingComplete: payload.onboardingComplete,
         onboardingStep: payload.onboardingStep,
         goal: payload.goal,
+        carePrograms: payload.carePrograms,
         lastPeriod: payload.lastPeriod === null ? null : payload.lastPeriod ? new Date(`${payload.lastPeriod}T00:00:00.000Z`) : undefined,
         cycleLength: payload.cycleLength,
         cyclePattern: payload.cyclePattern,
