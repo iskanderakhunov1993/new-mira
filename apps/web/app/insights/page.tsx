@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  TestTube2,
+  Thermometer,
 } from "lucide-react";
 import { AppTabBar } from "@/components/AppTabBar";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -39,6 +41,7 @@ import { buildCycleAttention } from "@/lib/domain/cycle-period-stats";
 import { buildInsightFeed, type InsightFeedItem } from "@/lib/domain/insight-feed";
 import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
+import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import styles from "./insights.module.css";
 
 type InsightsTab = "personal" | "checks";
@@ -130,6 +133,26 @@ function LoadingState() {
   </div>;
 }
 
+function PlanningInsight({ summary }: { summary: FertilityTrackingSummary }) {
+  const isEmpty = summary.readiness === "empty";
+  return <section aria-labelledby="planning-insight-heading" className={styles.feedSection}>
+    <div className={styles.sectionHeading}><div><small>Планирование</small><h2 id="planning-insight-heading">Ваши наблюдения</h2></div></div>
+    <Card className={styles.primaryCard}>
+      <CardHeader className={styles.primaryHeader}>
+        <Badge className={styles.patternBadge} variant="secondary">Только фактические данные</Badge>
+        <CardTitle className={styles.primaryTitle}>{isEmpty ? "Начните с одной удобной отметки" : "Данные для планирования собраны"}</CardTitle>
+        <CardDescription className={styles.primaryDescription}>{isEmpty ? "Добавьте ЛГ-тест или базальную температуру, когда это подходит вашему плану. Mira не делает выводов без данных." : "Здесь — ваши сохранённые тесты и измерения. Они помогают подготовить вопросы врачу, но сами по себе не подтверждают овуляцию или беременность."}</CardDescription>
+        <CardAction className={styles.primaryIcon}><TestTube2 /></CardAction>
+      </CardHeader>
+      {!isEmpty && <CardContent className={styles.primaryContent}>
+        <div className={styles.confidenceRow}><div><strong>{summary.totalTrackingDays} дней с данными</strong><span>{summary.lhTests.total} ЛГ-тестов · {summary.basalTemperature.total} измерений температуры</span></div><Progress className={styles.confidenceProgress} value={Math.min(100, summary.totalTrackingDays / 7 * 100)}><ProgressLabel>Заполненность истории</ProgressLabel><ProgressValue>{(_formattedValue, value) => `${value ?? 0}%`}</ProgressValue></Progress></div>
+        <Accordion className={styles.evidenceAccordion}><AccordionItem value="planning-evidence"><AccordionTrigger className={styles.evidenceTrigger}>Что Mira учитывает</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>ЛГ-тесты</strong>{summary.lhTests.positive ? `${summary.lhTests.positive} положительных результата сохранено.` : "Положительных результатов пока нет."}</p><p><strong>Базальная температура</strong>{summary.basalTemperature.latest ? `Последняя отметка: ${summary.basalTemperature.latest.value.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C.` : "Измерений пока нет."}</p></AccordionContent></AccordionItem></Accordion>
+      </CardContent>}
+      <CardFooter className={styles.primaryFooter}><Link className={styles.primaryCta} href="/diary?section=tests">{isEmpty ? "Добавить ЛГ-тест" : "Открыть дневник"} <ArrowRight /></Link>{!isEmpty && <Link className={styles.dismissButton} href="/analytics"><Thermometer />Сводка</Link>}</CardFooter>
+    </Card>
+  </section>;
+}
+
 export default function InsightsPage() {
   const [profile, setProfile] = useState<MiraProfile | null>(null);
   const [interactions, setInteractions] = useState<Map<string, InsightInteraction>>(new Map());
@@ -175,6 +198,7 @@ export default function InsightsPage() {
   const secondary = visibleFeed.slice(1);
   const trackedDays = entries.filter((entry) => entry.period || entry.symptoms?.length || entry.pain !== undefined || entry.mood || entry.energy || entry.sleepHours !== undefined || entry.medicationIntakes?.length).length;
   const symptomMarks = entries.reduce((sum, entry) => sum + (entry.symptoms?.length ?? 0), 0);
+  const fertilityTracking = useMemo(() => buildFertilityTrackingSummary(entries), [entries]);
   const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
@@ -246,7 +270,7 @@ export default function InsightsPage() {
             {interactionError && <Alert className={styles.syncAlert}><CircleAlert /><AlertTitle>Синхронизация недоступна</AlertTitle><AlertDescription>{interactionError}</AlertDescription></Alert>}
             {lastDismissed && interactions.get(lastDismissed.id)?.dismissedAt && <Alert className={styles.undoAlert}><RotateCcw /><AlertTitle>Инсайт скрыт</AlertTitle><AlertDescription>Он исчезнет только для этой версии данных.</AlertDescription><AlertAction><Button onClick={restoreInsight} variant="outline">Вернуть</Button></AlertAction></Alert>}
 
-            {modeDefinition.analyticsFocus !== "cycle" ? <>
+            {lifecycleMode === "trying_to_conceive" ? <PlanningInsight summary={fertilityTracking} /> : modeDefinition.analyticsFocus !== "cycle" ? <>
               <section aria-labelledby="main-insight-heading" className={styles.feedSection}>
                 <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">Что Mira заметила</h2></div></div>
                 {observationReady && observationAnalytics.topSymptoms[0] ? <Card className={styles.primaryCard}>
@@ -285,7 +309,7 @@ export default function InsightsPage() {
               <AccordionItem value="data">
                 <AccordionTrigger className={styles.transparencyTrigger}>Какие данные использует Mira</AccordionTrigger>
                 <AccordionContent className={styles.transparencyContent}>
-                  <div><span><CalendarRange /><strong>{modeDefinition.analyticsFocus === "cycle" ? personalization.completed.length : observationAnalytics.trackedWeeks}</strong><small>{modeDefinition.analyticsFocus === "cycle" ? "завершённых циклов" : "недель наблюдений"}</small></span><span><Droplet /><strong>{modeDefinition.analyticsFocus === "cycle" ? entries.filter((entry) => entry.period).length : observationAnalytics.trackedDays}</strong><small>{modeDefinition.analyticsFocus === "cycle" ? "отметок месячных" : "дней с отметками"}</small></span><span><HeartPulse /><strong>{symptomMarks}</strong><small>отметок симптомов</small></span><span><LockKeyhole /><strong>{privateInsightsEnabled ? "Вкл." : "Выкл."}</strong><small>приватные инсайты</small></span></div>
+                  <div><span><CalendarRange /><strong>{lifecycleMode === "trying_to_conceive" ? fertilityTracking.totalTrackingDays : modeDefinition.analyticsFocus === "cycle" ? personalization.completed.length : observationAnalytics.trackedWeeks}</strong><small>{lifecycleMode === "trying_to_conceive" ? "дней с данными" : modeDefinition.analyticsFocus === "cycle" ? "завершённых циклов" : "недель наблюдений"}</small></span><span><Droplet /><strong>{lifecycleMode === "trying_to_conceive" ? fertilityTracking.lhTests.total : modeDefinition.analyticsFocus === "cycle" ? entries.filter((entry) => entry.period).length : observationAnalytics.trackedDays}</strong><small>{lifecycleMode === "trying_to_conceive" ? "ЛГ-тестов" : modeDefinition.analyticsFocus === "cycle" ? "отметок месячных" : "дней с отметками"}</small></span><span><HeartPulse /><strong>{symptomMarks}</strong><small>отметок симптомов</small></span><span><LockKeyhole /><strong>{privateInsightsEnabled ? "Вкл." : "Выкл."}</strong><small>приватные инсайты</small></span></div>
                   <p>Интимные данные не анализируются и не попадают в отчёт без отдельного согласия.</p>
                 </AccordionContent>
               </AccordionItem>

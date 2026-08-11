@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronRight, Droplet, FileHeart, HeartPulse, ListFilter, Plus, Sparkles, TrendingUp } from "lucide-react";
+import { CalendarDays, ChevronRight, Droplet, FileHeart, HeartPulse, ListFilter, Plus, Sparkles, TestTube2, Thermometer, TrendingUp } from "lucide-react";
 import { AppTabBar } from "@/components/AppTabBar";
 import { AppPageState } from "@/components/AppPageState";
 import { CycleOverviewChart } from "@/components/CycleOverviewChart";
@@ -16,6 +16,7 @@ import { calculateCycle } from "@/lib/domain/cycle-engine";
 import { buildCycleAttention, buildCyclePeriodStats, buildCycleReliability, type CyclePeriod } from "@/lib/domain/cycle-period-stats";
 import { buildSymptomAnalytics, type SymptomAnalytics } from "@/lib/domain/symptom-analytics";
 import { buildLifecycleObservationAnalytics, type LifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
+import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import { cn } from "@/lib/utils";
 import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import styles from "./analytics.module.css";
@@ -164,6 +165,27 @@ function ObservationAnalyticsPanel({ analytics, mode }: { analytics: LifecycleOb
   </section>;
 }
 
+function FertilityTrackingPanel({ summary }: { summary: FertilityTrackingSummary }) {
+  const latestTest = summary.lhTests.latest
+    ? `${formatShortDate(summary.lhTests.latest.date)} · ${summary.lhTests.latest.result === "positive" ? "положительный" : summary.lhTests.latest.result === "negative" ? "отрицательный" : "неясный"}`
+    : "Пока нет результатов";
+  const latestTemperature = summary.basalTemperature.latest
+    ? `${formatShortDate(summary.basalTemperature.latest.date)} · ${summary.basalTemperature.latest.value.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C`
+    : "Пока нет измерений";
+
+  return <section className={styles.symptomSection}>
+    <header className={styles.symptomHeader}><div><small>Фактические отметки</small><h2>Наблюдения для планирования</h2><p>ЛГ-тесты и базальная температура сохранены как факты. По ним Mira не подтверждает овуляцию и не гарантирует беременность.</p></div><Link href="/diary?section=tests">Добавить ЛГ-тест <ChevronRight /></Link></header>
+    {summary.readiness === "empty" ? <div className={styles.symptomEmpty}>Добавьте результат ЛГ-теста или базальную температуру — здесь появится личная сводка.</div> : <>
+      <div className={styles.symptomTopGrid}>
+        <article><span><TestTube2 /></span><div><small>ЛГ-тесты</small><h3>{summary.lhTests.total}</h3><p>{summary.lhTests.positive ? `${summary.lhTests.positive} положительных` : latestTest}</p></div></article>
+        <article><span><Thermometer /></span><div><small>Температура</small><h3>{summary.basalTemperature.total}</h3><p>{latestTemperature}</p></div></article>
+        <article><span><CalendarDays /></span><div><small>Дней с данными</small><h3>{summary.totalTrackingDays}</h3><p>{summary.readiness === "starter" ? "Собираем первую картину" : "История наблюдений растёт"}</p></div></article>
+      </div>
+      <p className={styles.symptomBasis}>Последний ЛГ-тест: {latestTest}. Сохраняйте наблюдения в одинаковом контексте, если это удобно вам.</p>
+    </>}
+  </section>;
+}
+
 function CycleHistoryList({ cycles, selectedStart, onSelect, limit }: { cycles: CycleRecord[]; selectedStart?: string; onSelect: (cycle: CycleRecord) => void; limit?: number }) {
   const visible = limit ? cycles.slice(0, limit) : cycles;
   return <div className={styles.historyTable}>
@@ -227,6 +249,7 @@ export default function AnalyticsPage() {
   const recentTrackedCycles = cycles.slice(-3);
   const symptomAnalytics = useMemo(() => buildSymptomAnalytics(completed), [completed]);
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(profile?.entries ?? []), [profile]);
+  const fertilityTracking = useMemo(() => buildFertilityTrackingSummary(profile?.entries ?? []), [profile]);
   const personalRange = periodStats.range ? `${periodStats.range.min}–${periodStats.range.max} дней` : "—";
   const rhythm = getRhythmInsight(periodStats.cycles);
   const attention = buildCycleAttention(periodStats.cycles);
@@ -262,7 +285,7 @@ export default function AnalyticsPage() {
 
   return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
     <header className={styles.hero}>
-      <div className={styles.heroCopy}><small>Мой цикл</small><h1>{forecast.cycleDay ? `${forecast.cycleDay}-й день` : "Мой цикл"}</h1><h2>{forecast.phase ? phaseLabels[forecast.phase] : "Прогноз формируется"}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Отметить сегодня</Link></div>
+      <div className={styles.heroCopy}><small>{lifecycleMode === "trying_to_conceive" ? "Планирование" : "Мой цикл"}</small><h1>{forecast.cycleDay ? `${forecast.cycleDay}-й день` : "Мой цикл"}</h1><h2>{forecast.phase ? phaseLabels[forecast.phase] : "Прогноз формируется"}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Отметить сегодня</Link></div>
       <div className={styles.forecast}><CalendarDays /><div><small>Следующие месячные</small><strong>{formatPredictionRange(forecast.rangeStart, forecast.rangeEnd)}</strong><span>на основе {forecast.completedCycles} завершённых циклов</span><b>{reliability.label.toLowerCase()}</b></div></div>
     </header>
     {!cycles.length ? <section className="analytics-empty"><Sparkles /><h2>Пока нет завершённых циклов</h2><p>Отметьте начало месячных в календаре — здесь появится история.</p><Link href="/calendar?action=period">Отметить месячные</Link></section> : <>
@@ -270,6 +293,7 @@ export default function AnalyticsPage() {
       <Tabs className={styles.tabs} value={activeTab} onValueChange={(value) => value && setActiveTab(value as typeof activeTab)}>
         <TabsList className={styles.tabsList} variant="line"><TabsTrigger value="overview">Обзор</TabsTrigger><TabsTrigger value="history">История</TabsTrigger><TabsTrigger value="data">Данные</TabsTrigger></TabsList>
         <TabsContent className={styles.tabContent} value="overview">
+          {lifecycleMode === "trying_to_conceive" && <FertilityTrackingPanel summary={fertilityTracking} />}
           {periodStats.completedCount ? <>
             <div className={styles.analysisGrid}>
               <section className={styles.chartPanel}><header><div><h2>Длина цикла</h2><p>Последние {Math.min(chartCycles.length, 6)} завершённых цикла</p></div><span>{selectedPeriod === "all" ? "Вся история" : periodOptions.find(([value]) => value === selectedPeriod)?.[1]}</span></header><CycleOverviewChart cycles={chartCycles} /></section>

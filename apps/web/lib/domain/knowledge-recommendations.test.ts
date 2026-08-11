@@ -37,3 +37,12 @@ test("adolescent recommendations stay inside the first-cycle collection", () => 
   assert.deepEqual(recommendations.map((item) => item.articleId), ["adolescent-5", "adolescent-4", "adolescent-1"]);
   assert.ok(recommendations.every((item) => item.articleId.startsWith("adolescent-")));
 });
+
+test("planning recommendations stay inside the fertility collection", () => {
+  const recommendations = buildKnowledgeRecommendations({
+    entries: [{ date: "2026-07-22", ovulationTest: "positive", basalTemperature: 36.7 }],
+    today: "2026-07-22",
+    lifecycleMode: "trying_to_conceive",
+  });
+  assert.deepEqual(recommendations.map((item) => item.articleId), ["fertility-1", "fertility-2", "fertility-3"]);
+});

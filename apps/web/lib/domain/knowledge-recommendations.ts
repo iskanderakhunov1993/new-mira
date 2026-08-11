@@ -32,6 +32,12 @@ const adolescentFallback: KnowledgeRecommendation[] = [
   { articleId: "adolescent-3", reason: "Комфорт во время месячных" },
 ];
 
+const planningFallback: KnowledgeRecommendation[] = [
+  { articleId: "fertility-1", reason: "Как понимать данные без лишних выводов" },
+  { articleId: "fertility-2", reason: "О календарном ориентире" },
+  { articleId: "fertility-3", reason: "Подготовка к беременности" },
+];
+
 export function buildKnowledgeRecommendations(options: { entries: DomainEntry[]; today: string; phase?: CyclePhase; lifecycleMode?: LifecycleMode }): KnowledgeRecommendation[] {
   const todayEntry = options.entries.find((entry) => entry.date === options.today);
   const symptoms = new Set(todayEntry?.symptoms ?? []);
@@ -52,6 +58,13 @@ export function buildKnowledgeRecommendations(options: { entries: DomainEntry[];
     if (symptoms.has("Перепады настроения") || symptoms.has("Усталость") || todayEntry?.sleepHours !== undefined) add({ articleId: "perimenopause-3", reason: "По вашим отметкам сна и настроения" });
     if (todayEntry?.period === "heavy") add({ articleId: "perimenopause-4", reason: "По отметке кровотечения" });
     perimenopauseFallback.forEach(add);
+    return result.slice(0, 3);
+  }
+
+  if (options.lifecycleMode === "trying_to_conceive") {
+    if (todayEntry?.ovulationTest) add({ articleId: "fertility-1", reason: "По сегодняшней отметке ЛГ-теста" });
+    if (todayEntry?.basalTemperature !== undefined) add({ articleId: "fertility-2", reason: "По сегодняшнему измерению температуры" });
+    planningFallback.forEach(add);
     return result.slice(0, 3);
   }
 
