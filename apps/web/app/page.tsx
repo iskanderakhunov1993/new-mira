@@ -6,9 +6,12 @@ import {
   Check,
   FileText,
   HeartPulse,
+  Heart,
   LockKeyhole,
   MoonStar,
+  Sparkles,
   ShieldCheck,
+  ThermometerSun,
 } from "lucide-react";
 import { LandingMotion } from "@/components/LandingMotion";
 import { LandingMobileMenu } from "@/components/LandingMobileMenu";
@@ -33,6 +36,19 @@ const steps = [
   ["03", "Возвращайтесь к фактам", "История помогает вспомнить динамику и подготовить вопросы для разговора с врачом."],
 ];
 
+const lifeStages = [
+  { icon: Sparkles, title: "Первые циклы", text: "Понятно о цикле, теле и первых изменениях.", tone: "adolescent" },
+  { icon: HeartPulse, title: "Цикл и самочувствие", text: "Цикл, ПМС, контрацепция и личные наблюдения.", tone: "cycle" },
+  { icon: ThermometerSun, title: "Перименопауза", text: "Приливы, сон, настроение и изменения цикла.", tone: "perimenopause" },
+  { icon: MoonStar, title: "Менопауза и после", text: "Долгосрочное самочувствие, сон и поддержка.", tone: "menopause" },
+];
+
+const lifeJourneys = [
+  { icon: CalendarDays, title: "Планирование", text: "Окно фертильности, тесты и температура." },
+  { icon: Heart, title: "Беременность", text: "Самочувствие, срок и вопросы врачу." },
+  { icon: HeartPulse, title: "После родов", text: "Восстановление, сон, настроение и кормление." },
+];
+
 function Logo() {
   return (
     <a className="ml-logo" href="#top" aria-label="Mira — к началу страницы">
@@ -50,6 +66,7 @@ function Header() {
         <Logo />
         <nav className="ml-desktop-nav" aria-label="Основная навигация">
           <a href="#how">Как это работает</a>
+          <a href="#stages">Периоды жизни</a>
           <a href="#signals">Наблюдения</a>
           <a href="#doctor">Для врача</a>
           <a href="#privacy">Конфиденциальность</a>
@@ -116,6 +133,30 @@ export default function LandingPage() {
       <section className="ml-section ml-how ml-shell" id="how" data-reveal>
         <div className="ml-section-heading"><span>Как это работает</span><h2>Три шага к лучшему пониманию себя</h2><p>Не нужно заполнять длинные анкеты: начните с одной короткой отметки в день.</p></div>
         <ol>{steps.map(([index, title, text]) => <li key={index}><span>{index}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ol>
+      </section>
+
+      <section className="ml-life-map ml-shell" id="stages" data-reveal aria-labelledby="ml-life-title">
+        <div className="ml-life-heading">
+          <span className="ml-section-label">Одна Mira, разные периоды жизни</span>
+          <h2 id="ml-life-title">Приложение меняется вместе с вами</h2>
+          <p>Выбираете актуальный период — Mira показывает только нужные инструменты. История и личные наблюдения остаются с вами.</p>
+        </div>
+        <div className="ml-life-track" aria-label="Основные периоды жизни">
+          {lifeStages.map(({ icon: Icon, title, text, tone }, index) => (
+            <article className={`ml-life-stage is-${tone}`} key={title}>
+              <span className="ml-life-index">0{index + 1}</span>
+              <span className="ml-life-icon"><Icon aria-hidden="true" /></span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </article>
+          ))}
+        </div>
+        <div className="ml-life-journeys" aria-label="Сценарии, которые можно включить в нужный момент">
+          <div><strong>Когда понадобится</strong><p>Это не отдельные приложения, а бережные сценарии внутри вашей истории.</p></div>
+          <ul>
+            {lifeJourneys.map(({ icon: Icon, title, text }) => <li key={title}><Icon aria-hidden="true" /><span><b>{title}</b><small>{text}</small></span></li>)}
+          </ul>
+        </div>
       </section>
 
       <section className="ml-signals ml-shell" id="signals" data-reveal>
