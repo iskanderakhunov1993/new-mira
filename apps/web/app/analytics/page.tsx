@@ -18,7 +18,8 @@ import { buildSymptomAnalytics, type SymptomAnalytics } from "@/lib/domain/sympt
 import { buildLifecycleObservationAnalytics, type LifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import { cn } from "@/lib/utils";
-import { getLifecycleModeDefinition, resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import styles from "./analytics.module.css";
 
 const flowLabels = { spotting: "Мажущие", light: "Слабые", medium: "Средние", heavy: "Обильные" } as const;
@@ -282,9 +283,9 @@ export default function AnalyticsPage() {
   if (loadState === "error") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}><AppPageState kind="error" title="Не удалось загрузить историю" text="Проверьте подключение и попробуйте ещё раз." onRetry={loadProfile} /></div><AppTabBar active="analytics" /></main>;
 
   const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
-  const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
-  if (modeDefinition.analyticsFocus !== "cycle") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
-    <header className={styles.hero}><div className={styles.heroCopy}><small>{modeDefinition.shortLabel}</small><h1>Наблюдения</h1><h2>{modeDefinition.todayTitle}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Добавить отметку</Link></div></header>
+  const lifecycle = getLifecycleExperience(profile?.lifecycle?.active).forAnalytics();
+  if (lifecycle.kind !== "cycle") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
+    <header className={styles.hero}><div className={styles.heroCopy}><small>{lifecycle.label}</small><h1>Наблюдения</h1><h2>{lifecycle.title}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Добавить отметку</Link></div></header>
     <ObservationAnalyticsPanel analytics={observationAnalytics} mode={lifecycleMode} />
     <div className={styles.bottomActions}><Link className={cn(buttonVariants({ variant: "outline" }), styles.reportButton)} href="/analytics/report"><FileHeart />Подготовить отчёт врачу</Link></div>
   </div><AppTabBar active="analytics" analyticsLabel="Наблюдения" /></main>;

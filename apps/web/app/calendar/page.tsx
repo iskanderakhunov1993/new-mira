@@ -10,7 +10,7 @@ import { formatCycleDate } from "@/lib/cycle-analytics";
 import { addDays, buildFertilityForecast, calculateCycle, periodIntervals } from "@/lib/domain/cycle-engine";
 import { buildCalendarMarkers } from "@/lib/domain/calendar-markers";
 import { cyclePhaseForDate } from "@/lib/domain/cycle-phase";
-import { getLifecycleModeDefinition, resolveHealthStageMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 
 const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const weekdays = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
@@ -37,8 +37,7 @@ function CalendarContent() {
   const periodDates = new Set(profile?.entries?.filter((entry) => entry.period).map((entry) => entry.date) ?? []);
   periodIntervals(profile?.entries ?? [], todayKey).forEach((interval) => { if (!interval.end) return; for (let cursor = interval.start; cursor <= interval.end; cursor = addDays(cursor, 1)) periodDates.add(cursor); });
   const forecast = calculateCycle({ entries: profile?.entries ?? [], lastPeriod: profile?.lastPeriod, cycleLength: profile?.cycleLength, periodLength: profile?.periodLength, cyclePattern: profile?.cyclePattern, today: todayKey });
-  const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
-  const supportsFertilityTools = getLifecycleModeDefinition(lifecycleMode).supportsFertilityTools;
+  const supportsFertilityTools = getLifecycleExperience(profile?.lifecycle?.active).forCalendar().fertilityTools;
   const fertilityForecast = buildFertilityForecast(forecast);
   const predictedDates = new Set<string>();
   if (forecast.rangeStart && forecast.rangeEnd) for (let cursor = forecast.rangeStart; cursor <= addDays(forecast.rangeEnd, (profile?.periodLength ?? 5) - 1); cursor = addDays(cursor, 1)) predictedDates.add(cursor);

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, LoaderCircle, MoonStar, Sparkles } from "lucide-react";
 import { getProfile, saveProfile, setLifecycleContext, trackProductEvent } from "@/lib/demo-session";
-import { getLifecycleModeDefinition, journeyIsAvailableForBase, lifecycleBaseStages, resolveLifecycleMode, type LifecycleBaseStage, type LifecycleJourney, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { journeyIsAvailableForBase, lifecycleBaseStages, resolveLifecycleMode, type LifecycleBaseStage, type LifecycleJourney, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import { careProgramCopy, getDefaultGoalForMode, getGoalsForMode, getProgramsForMode, lifecycleGoalCopy, normalizeGoalForMode, normalizeProgramsForMode, type CareProgram, type LifecycleGoal } from "@/lib/domain/lifecycle-personalization";
 
 const TOTAL_STEPS = 3;
@@ -69,7 +70,7 @@ export default function OnboardingPage() {
     event.preventDefault();
     setError("");
     const lifecycleMode = resolveLifecycleMode({ baseKind: baseStage, journeyKind: journey });
-    if (step === 3 && getLifecycleModeDefinition(lifecycleMode).supportsCycleForecast && !lastPeriod && !dateUnknown) return setError("Выберите дату или нажмите «Не помню точно»");
+    if (step === 3 && getLifecycleExperience({ kind: lifecycleMode }).forOnboarding().requiresCycleSetup && !lastPeriod && !dateUnknown) return setError("Выберите дату или нажмите «Не помню точно»");
 
     setIsSaving(true);
     try {
@@ -95,7 +96,7 @@ export default function OnboardingPage() {
           onboardingStep: TOTAL_STEPS,
           goal,
           carePrograms: selectedPrograms,
-          ...(getLifecycleModeDefinition(lifecycleMode).supportsCycleForecast ? {
+          ...(getLifecycleExperience({ kind: lifecycleMode }).forOnboarding().requiresCycleSetup ? {
             ...(dateUnknown ? { lastPeriod: undefined } : { lastPeriod }),
             cyclePattern,
             periodLength,
@@ -177,7 +178,7 @@ export default function OnboardingPage() {
             <h1>Что Mira должна помочь делать?</h1><p>Выберите одну главную цель. Дополнительные направления можно включить отдельно.</p>
             <div className="goal-list">{getGoalsForMode(lifecycleMode).map((item) => <button className={goal === item ? "selected" : ""} type="button" onClick={() => setGoal(item)} key={item}><span className="goal-radio"><i /></span><span><strong>{lifecycleGoalCopy[item].label}</strong><small>{lifecycleGoalCopy[item].description}</small></span></button>)}</div>
             <h2>Дополнительно</h2><div className="cycle-pattern-options">{getProgramsForMode(lifecycleMode).map((program) => <button className={selectedPrograms.includes(program) ? "selected" : ""} type="button" onClick={() => toggleProgram(program)} key={program}><span><Check /></span>{careProgramCopy[program].label}</button>)}</div>
-          {getLifecycleModeDefinition(lifecycleMode).supportsCycleForecast ? <><h2 className="onboarding-subheading">Стартовая точка</h2><p>Достаточно первого дня последних месячных.</p><label className={`large-field onboarding-date-field ${dateUnknown ? "field-disabled" : ""}`}><span>Первый день последних месячных</span><input type="date" value={lastPeriod} disabled={dateUnknown} max={new Date().toISOString().slice(0, 10)} onChange={(event) => { setLastPeriod(event.target.value); setError(""); }} /></label><button className={`unknown-date centered ${dateUnknown ? "selected" : ""}`} type="button" onClick={() => { setDateUnknown((value) => !value); setError(""); }}><span><Check /></span>Не помню точно</button><div className="onboarding-inline-setting"><span>Обычно месячные идут</span><div className="cycle-length-control compact"><button type="button" aria-label="Уменьшить длительность" onClick={() => setPeriodLength(Math.max(1, periodLength - 1))}>−</button><strong>{periodLength}<span>дней</span></strong><button type="button" aria-label="Увеличить длительность" onClick={() => setPeriodLength(Math.min(14, periodLength + 1))}>+</button></div></div><div className="cycle-pattern-options"><button className={cyclePattern === "irregular" ? "selected" : ""} type="button" onClick={() => setCyclePattern("irregular")}><span><Check /></span>Цикл часто меняется</button><button className={cyclePattern === "unknown" ? "selected" : ""} type="button" onClick={() => setCyclePattern("unknown")}><span><Check /></span>Не знаю</button></div></> : <div className="welcome-preview"><span><Sparkles /></span><div><small>{getLifecycleModeDefinition(lifecycleMode).shortLabel}</small><strong>После входа Mira покажет только нужные разделы. Настройки можно изменить позже.</strong></div></div>}
+          {getLifecycleExperience({ kind: lifecycleMode }).forOnboarding().requiresCycleSetup ? <><h2 className="onboarding-subheading">Стартовая точка</h2><p>Достаточно первого дня последних месячных.</p><label className={`large-field onboarding-date-field ${dateUnknown ? "field-disabled" : ""}`}><span>Первый день последних месячных</span><input type="date" value={lastPeriod} disabled={dateUnknown} max={new Date().toISOString().slice(0, 10)} onChange={(event) => { setLastPeriod(event.target.value); setError(""); }} /></label><button className={`unknown-date centered ${dateUnknown ? "selected" : ""}`} type="button" onClick={() => { setDateUnknown((value) => !value); setError(""); }}><span><Check /></span>Не помню точно</button><div className="onboarding-inline-setting"><span>Обычно месячные идут</span><div className="cycle-length-control compact"><button type="button" aria-label="Уменьшить длительность" onClick={() => setPeriodLength(Math.max(1, periodLength - 1))}>−</button><strong>{periodLength}<span>дней</span></strong><button type="button" aria-label="Увеличить длительность" onClick={() => setPeriodLength(Math.min(14, periodLength + 1))}>+</button></div></div><div className="cycle-pattern-options"><button className={cyclePattern === "irregular" ? "selected" : ""} type="button" onClick={() => setCyclePattern("irregular")}><span><Check /></span>Цикл часто меняется</button><button className={cyclePattern === "unknown" ? "selected" : ""} type="button" onClick={() => setCyclePattern("unknown")}><span><Check /></span>Не знаю</button></div></> : <div className="welcome-preview"><span><Sparkles /></span><div><small>{getLifecycleExperience({ kind: lifecycleMode }).forOnboarding().label}</small><strong>После входа Mira покажет только нужные разделы. Настройки можно изменить позже.</strong></div></div>}
           </div>}
 
           {error && <p className="form-error onboarding-error" role="alert">{error}</p>}

@@ -9,7 +9,8 @@ import type { HealthAssessment, LifeEffect, LifeImpact } from "@/lib/domain/asse
 import { MEDICATION_EFFECT_LABELS, MEDICATION_REASON_LABELS } from "@/lib/domain/medication";
 import { buildCycles, daysBetween, formatCycleDate } from "@/lib/cycle-analytics";
 import { buildPersonalization } from "@/lib/personalization";
-import { getLifecycleModeDefinition, resolveHealthStageMode } from "@/lib/domain/lifecycle-mode";
+import { resolveHealthStageMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import { getReportModeConfig, reportSelectionForMode, type ReportKey } from "@/lib/domain/report-mode";
 
 type ReportGroup = "main" | "additional" | "private";
@@ -66,10 +67,10 @@ export default function DoctorReportPage() {
   }, []);
 
   const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
-  const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
+  const lifecycle = getLifecycleExperience(profile?.lifecycle?.active).forAnalytics();
   const reportMode = getReportModeConfig(lifecycleMode);
-  const observationMode = modeDefinition.analyticsFocus !== "cycle";
-  const symptomObservationMode = modeDefinition.analyticsFocus === "observations";
+  const observationMode = lifecycle.kind !== "cycle";
+  const symptomObservationMode = lifecycle.kind === "observations";
 
   const report = (() => {
     const allEntries = profile?.entries ?? [];
@@ -124,7 +125,7 @@ export default function DoctorReportPage() {
   const visibleReportItems = REPORT_ITEMS.filter((item) => reportMode.visibleKeys.includes(item.id)).map((item) => ({ ...item, ...(reportMode.labels[item.id] ?? {}) }));
 
   return <main className="report-page"><div className="report-shell">
-    <header className="report-top no-print"><Link href="/analytics" aria-label="Назад к аналитике"><ArrowLeft /></Link><div><small>{modeDefinition.shortLabel}</small><h1>Отчёт для врача</h1></div><span><FileHeart /></span></header>
+    <header className="report-top no-print"><Link href="/analytics" aria-label="Назад к аналитике"><ArrowLeft /></Link><div><small>{lifecycle.label}</small><h1>Отчёт для врача</h1></div><span><FileHeart /></span></header>
 
     <section className="report-intro no-print"><div><ShieldCheck /></div><h2>Подготовьте факты к приёму</h2><p>{reportMode.intro} Mira ничего не отправляет врачу самостоятельно, а приватные данные всегда выключены по умолчанию.</p></section>
 

@@ -49,6 +49,21 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--font-manrope), sans-serif; }
+/* Active lifecycle is presentation-only: the domain decides the mode, CSS gives it a calm visual signature. */
+:root { --mira-mode-accent: #b94883; --mira-mode-soft: #f9e9f1; --mira-mode-wash: #fbf8f7; }
+body[data-lifecycle="adolescent"] { --mira-mode-accent: #7d62b5; --mira-mode-soft: #eee9fb; --mira-mode-wash: #faf8ff; }
+body[data-lifecycle="cycle"] { --mira-mode-accent: #b94883; --mira-mode-soft: #f9e9f1; --mira-mode-wash: #fbf8f7; }
+body[data-lifecycle="trying_to_conceive"] { --mira-mode-accent: #187c7b; --mira-mode-soft: #e4f5f2; --mira-mode-wash: #f6fbfa; }
+body[data-lifecycle="pregnancy"] { --mira-mode-accent: #b36a51; --mira-mode-soft: #faede7; --mira-mode-wash: #fffaf7; }
+body[data-lifecycle="postpartum"] { --mira-mode-accent: #5476a8; --mira-mode-soft: #e8eef8; --mira-mode-wash: #f8faff; }
+body[data-lifecycle="perimenopause"] { --mira-mode-accent: #a66043; --mira-mode-soft: #faeee6; --mira-mode-wash: #fffbf8; }
+body[data-lifecycle="menopause_postmenopause"] { --mira-mode-accent: #566f92; --mira-mode-soft: #e9eef5; --mira-mode-wash: #f8fafc; }
+body[data-lifecycle] .app-page,
+body[data-lifecycle] .analytics-page,
+body[data-lifecycle] .diary-page,
+body[data-lifecycle] .knowledge-page { background-color: var(--mira-mode-wash); }
+body[data-lifecycle] .bottom-nav a.active { color: var(--mira-mode-accent); }
+body[data-lifecycle] .today-cycle-ring-card { --cycle-color: var(--mira-mode-accent); }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; }
 .shell { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }

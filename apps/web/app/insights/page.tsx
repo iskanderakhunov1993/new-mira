@@ -39,7 +39,8 @@ import {
 import { buildPersonalization } from "@/lib/personalization";
 import { buildCycleAttention } from "@/lib/domain/cycle-period-stats";
 import { buildInsightFeed, type InsightFeedItem } from "@/lib/domain/insight-feed";
-import { getLifecycleModeDefinition, resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import styles from "./insights.module.css";
@@ -207,11 +208,11 @@ export default function InsightsPage() {
   const symptomMarks = entries.reduce((sum, entry) => sum + (entry.symptoms?.length ?? 0), 0);
   const fertilityTracking = useMemo(() => buildFertilityTrackingSummary(entries), [entries]);
   const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
-  const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
+  const lifecycle = getLifecycleExperience(profile?.lifecycle?.active).forInsights();
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
   const observationCopy = observationModeCopy(lifecycleMode);
   const observationReady = observationAnalytics.trackedDays >= 5 && observationAnalytics.trackedWeeks >= 2;
-  const ready = modeDefinition.analyticsFocus === "cycle" ? personalization.completed.length >= 3 : observationReady;
+  const ready = lifecycle.kind === "cycle" ? personalization.completed.length >= 3 : observationReady;
   const privateInsightsEnabled = Boolean(profile?.preferences?.privateInsights && profile?.consents?.sensitiveInsights);
 
   function optimisticInteraction(item: InsightFeedItem, action: "read" | "dismiss" | "restore") {
@@ -261,7 +262,7 @@ export default function InsightsPage() {
   return <main className={styles.page}>
     <div className={styles.shell}>
       <header className={styles.header}>
-        <div><small>{modeDefinition.shortLabel} · только ваши записи</small><h1>Инсайты</h1><p>{modeDefinition.analyticsFocus === "cycle" ? "Коротко о том, что изменилось или повторяется." : "Наблюдения по самочувствию появляются только после достаточных личных отметок."}</p></div>
+        <div><small>{lifecycle.label} · только ваши записи</small><h1>Инсайты</h1><p>{lifecycle.introduction}</p></div>
         <span><Lightbulb /></span>
       </header>
 
@@ -278,7 +279,7 @@ export default function InsightsPage() {
             {interactionError && <Alert className={styles.syncAlert}><CircleAlert /><AlertTitle>Синхронизация недоступна</AlertTitle><AlertDescription>{interactionError}</AlertDescription></Alert>}
             {lastDismissed && interactions.get(lastDismissed.id)?.dismissedAt && <Alert className={styles.undoAlert}><RotateCcw /><AlertTitle>Инсайт скрыт</AlertTitle><AlertDescription>Он исчезнет только для этой версии данных.</AlertDescription><AlertAction><Button onClick={restoreInsight} variant="outline">Вернуть</Button></AlertAction></Alert>}
 
-            {lifecycleMode === "trying_to_conceive" ? <PlanningInsight summary={fertilityTracking} /> : modeDefinition.analyticsFocus !== "cycle" ? <>
+            {lifecycleMode === "trying_to_conceive" ? <PlanningInsight summary={fertilityTracking} /> : lifecycle.kind !== "cycle" ? <>
               <section aria-labelledby="main-insight-heading" className={styles.feedSection}>
                 <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">{observationCopy.title}</h2></div></div>
                 {observationReady && observationAnalytics.topSymptoms[0] ? <Card className={styles.primaryCard}>
@@ -317,7 +318,7 @@ export default function InsightsPage() {
               <AccordionItem value="data">
                 <AccordionTrigger className={styles.transparencyTrigger}>Какие данные использует Mira</AccordionTrigger>
                 <AccordionContent className={styles.transparencyContent}>
-                  <div><span><CalendarRange /><strong>{lifecycleMode === "trying_to_conceive" ? fertilityTracking.totalTrackingDays : modeDefinition.analyticsFocus === "cycle" ? personalization.completed.length : observationAnalytics.trackedWeeks}</strong><small>{lifecycleMode === "trying_to_conceive" ? "дней с данными" : modeDefinition.analyticsFocus === "cycle" ? "завершённых циклов" : "недель наблюдений"}</small></span><span><Droplet /><strong>{lifecycleMode === "trying_to_conceive" ? fertilityTracking.lhTests.total : modeDefinition.analyticsFocus === "cycle" ? entries.filter((entry) => entry.period).length : observationAnalytics.trackedDays}</strong><small>{lifecycleMode === "trying_to_conceive" ? "ЛГ-тестов" : modeDefinition.analyticsFocus === "cycle" ? "отметок месячных" : "дней с отметками"}</small></span><span><HeartPulse /><strong>{symptomMarks}</strong><small>отметок симптомов</small></span><span><LockKeyhole /><strong>{privateInsightsEnabled ? "Вкл." : "Выкл."}</strong><small>приватные инсайты</small></span></div>
+                  <div><span><CalendarRange /><strong>{lifecycleMode === "trying_to_conceive" ? fertilityTracking.totalTrackingDays : lifecycle.kind === "cycle" ? personalization.completed.length : observationAnalytics.trackedWeeks}</strong><small>{lifecycleMode === "trying_to_conceive" ? "дней с данными" : lifecycle.kind === "cycle" ? "завершённых циклов" : "недель наблюдений"}</small></span><span><Droplet /><strong>{lifecycleMode === "trying_to_conceive" ? fertilityTracking.lhTests.total : lifecycle.kind === "cycle" ? entries.filter((entry) => entry.period).length : observationAnalytics.trackedDays}</strong><small>{lifecycleMode === "trying_to_conceive" ? "ЛГ-тестов" : lifecycle.kind === "cycle" ? "отметок месячных" : "дней с отметками"}</small></span><span><HeartPulse /><strong>{symptomMarks}</strong><small>отметок симптомов</small></span><span><LockKeyhole /><strong>{privateInsightsEnabled ? "Вкл." : "Выкл."}</strong><small>приватные инсайты</small></span></div>
                   <p>Интимные данные не анализируются и не попадают в отчёт без отдельного согласия.</p>
                 </AccordionContent>
               </AccordionItem>
@@ -330,13 +331,13 @@ export default function InsightsPage() {
           <div className={styles.checksList}>
             <Link href="/concerns/pain" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><HeartPulse /><span><small>1–2 минуты</small><strong>Сильная или повторяющаяся боль</strong><em>Оценить интенсивность и тревожные признаки</em></span><ChevronRight /></Link>
             <Link href="/concerns/heavy-flow" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><Droplet /><span><small>1–2 минуты</small><strong>Обильное кровотечение</strong><em>Зафиксировать частоту смены средств и самочувствие</em></span><ChevronRight /></Link>
-            {modeDefinition.supportsCycleForecast && <Link href="/concerns/delay" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><CalendarRange /><span><small>Около минуты</small><strong>Задержка месячных</strong><em>Проверить контекст без автоматического вывода</em></span><ChevronRight /></Link>}
+            {lifecycle.cycleForecast && <Link href="/concerns/delay" onClick={() => void trackProductEvent("insight_check_started", "/insights")}><CalendarRange /><span><small>Около минуты</small><strong>Задержка месячных</strong><em>Проверить контекст без автоматического вывода</em></span><ChevronRight /></Link>}
           </div>
           <Link className={styles.doctorLink} href="/analytics/report"><Stethoscope /><span><strong>Подготовить отчёт для врача</strong><small>Вы сами выбираете, какие данные включить</small></span><ChevronRight /></Link>
           <Alert className={styles.disclaimer}><ShieldCheck /><AlertTitle>Важно</AlertTitle><AlertDescription>Результат проверки не является диагнозом. При резком ухудшении самочувствия обращайтесь за медицинской помощью.</AlertDescription></Alert>
         </TabsContent>
       </Tabs>
     </div>
-    <AppTabBar active="insights" analyticsLabel={modeDefinition.analyticsFocus === "cycle" ? "Мой цикл" : "Наблюдения"} />
+    <AppTabBar active="insights" analyticsLabel={lifecycle.analyticsLabel} />
   </main>;
 }

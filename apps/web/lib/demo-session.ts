@@ -263,12 +263,14 @@ export async function setLifecycleMode(kind: LifecycleMode, source: Extract<Heal
       ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn), metadata: outcome ? { ...previousActive.metadata, journeyOutcome: outcome } : previousActive.metadata }] : current.lifecycle?.history ?? []),
     ];
     memoryProfile = { ...current, goal: preview.nextGoal, carePrograms: preview.nextPrograms, lifecycle: { active: history[0], history } };
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("mira:lifecycle-change", { detail: { kind } }));
     return memoryProfile;
   }
 
   await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ kind, source, metadata, outcome }) });
   const updated = await getProfile({ refresh: true });
   if (!updated) throw new Error("Профиль не найден");
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("mira:lifecycle-change", { detail: { kind } }));
   return updated;
 }
 
@@ -293,11 +295,13 @@ export async function setLifecycleContext(context: LifecycleContext, source: Ext
     };
     const history = [stage, ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn), metadata: outcome ? { ...previousActive.metadata, journeyOutcome: outcome } : previousActive.metadata }] : current.lifecycle?.history ?? [])];
     memoryProfile = { ...current, goal: preview.nextGoal, carePrograms: preview.nextPrograms, lifecycle: { active: stage, history } };
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("mira:lifecycle-change", { detail: { kind } }));
     return memoryProfile;
   }
   await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ ...context, source, metadata, outcome }) });
   const updated = await getProfile({ refresh: true });
   if (!updated) throw new Error("Профиль не найден");
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("mira:lifecycle-change", { detail: { kind } }));
   return updated;
 }
 

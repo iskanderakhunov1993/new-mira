@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Onest } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { PwaRegister } from "@/components/PwaRegister";
 import { AuthSessionRestorer } from "@/components/AuthSessionRestorer";
 import { TelegramRuntime } from "@/components/TelegramRuntime";
+import { LifecycleTheme } from "@/components/LifecycleTheme";
 
 const manrope = Manrope({ subsets: ["cyrillic", "latin"], variable: "--font-manrope" });
 const onest = Onest({ subsets: ["cyrillic", "latin"], variable: "--font-onest" });
@@ -23,11 +25,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="ru" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Served through Mira because some Telegram Desktop networks block telegram.org inside WebView. */}
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script src="/telegram-sdk.js" />
       </head>
       <body className={`${manrope.variable} ${onest.variable}`}>
-        <PwaRegister /><AuthSessionRestorer /><TelegramRuntime />{children}
+        <Script src="/telegram-sdk.js" strategy="afterInteractive" />
+        <PwaRegister /><AuthSessionRestorer /><TelegramRuntime /><LifecycleTheme />{children}
       </body>
     </html>
   );
