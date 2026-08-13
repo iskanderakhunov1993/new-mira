@@ -18,7 +18,7 @@ import { buildSymptomAnalytics, type SymptomAnalytics } from "@/lib/domain/sympt
 import { buildLifecycleObservationAnalytics, type LifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import { cn } from "@/lib/utils";
-import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleModeDefinition, resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import styles from "./analytics.module.css";
 
 const flowLabels = { spotting: "Мажущие", light: "Слабые", medium: "Средние", heavy: "Обильные" } as const;
@@ -281,7 +281,7 @@ export default function AnalyticsPage() {
   if (loadState === "loading") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}><AppPageState kind="loading" title="Загружаем историю цикла" text="Собираем ваши сохранённые отметки." /></div><AppTabBar active="analytics" /></main>;
   if (loadState === "error") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}><AppPageState kind="error" title="Не удалось загрузить историю" text="Проверьте подключение и попробуйте ещё раз." onRetry={loadProfile} /></div><AppTabBar active="analytics" /></main>;
 
-  const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
+  const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   if (modeDefinition.analyticsFocus !== "cycle") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
     <header className={styles.hero}><div className={styles.heroCopy}><small>{modeDefinition.shortLabel}</small><h1>Наблюдения</h1><h2>{modeDefinition.todayTitle}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Добавить отметку</Link></div></header>

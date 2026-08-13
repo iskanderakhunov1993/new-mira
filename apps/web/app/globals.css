@@ -536,6 +536,12 @@ h1 em, h2 em { color: var(--rose-dark); font-style: normal; }
 .goal-list button > span:last-child { display: grid; gap: 4px; }
 .goal-list strong { font-size: 12px; }
 .goal-list small { color: var(--mira-muted); font-size: 9px; }
+.onboarding-unsure { min-height: 44px; margin: 14px auto 0; padding: 0 15px; border: 1px solid transparent; border-radius: 999px; color: var(--mira-muted); background: transparent; font: 700 10px var(--font-manrope); cursor: pointer; }
+.onboarding-unsure:hover, .onboarding-unsure.selected { border-color: #e3d7df; color: var(--rose-dark); background: #f8f2f6; }
+.onboarding-journey-step .goal-list { margin-top: 6px; }
+.onboarding-compact-field { max-width: 360px; margin: 18px auto 0; }
+.onboarding-subheading { margin-top: 28px; font-size: 18px; }
+.onboarding-finish-setup > h2:not(.onboarding-subheading) { margin: 24px 0 12px; font-size: 15px; text-align: left; }
 .onboarding-error { margin-top: 14px; text-align: center; }
 .onboarding-actions { margin-top: auto; padding-top: 25px; display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
 .onboarding-actions .button { min-width: 178px; border: 0; cursor: pointer; }
@@ -2326,6 +2332,11 @@ h1 em, h2 em { color: var(--rose-dark); font-style: normal; }
 .assistant-question > svg:last-child { color: #a69da3; }
 .confirm-delete { color: white; background: #bc5061; }
 .confirm-lifecycle { color: white; background: #8d6bad; }
+.profile-transition-outcome { display: grid; gap: 8px; margin: 16px 0; text-align: left; }
+.profile-stage h3 { margin: 18px 0 8px; color: #4f454d; font: 750 13px var(--font-onest); }
+.profile-stage-note { margin: -2px 0 10px; color: #8d828a; font-size: 11px; line-height: 1.45; }
+.profile-transition-outcome span { color: #51464e; font-size: 14px; font-weight: 750; }
+.profile-transition-outcome select { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid #e7dce3; border-radius: 14px; color: #2f2830; background: #fbf8fa; font: 650 14px var(--font-manrope); }
 .confirm-cancel { margin-top: 8px; color: #71686f; background: #f0edef; }
 
 /* Knowledge */

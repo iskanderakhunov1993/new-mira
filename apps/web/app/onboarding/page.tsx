@@ -4,21 +4,35 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, LoaderCircle, MoonStar, Sparkles } from "lucide-react";
-import { getProfile, saveProfile, setLifecycleMode, trackProductEvent } from "@/lib/demo-session";
-import { lifecycleModeCopy, lifecycleModes, modeSupportsCycleForecast, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getProfile, saveProfile, setLifecycleContext, trackProductEvent } from "@/lib/demo-session";
+import { getLifecycleModeDefinition, journeyIsAvailableForBase, lifecycleBaseStages, resolveLifecycleMode, type LifecycleBaseStage, type LifecycleJourney, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import { careProgramCopy, getDefaultGoalForMode, getGoalsForMode, getProgramsForMode, lifecycleGoalCopy, normalizeGoalForMode, normalizeProgramsForMode, type CareProgram, type LifecycleGoal } from "@/lib/domain/lifecycle-personalization";
 
-const TOTAL_STEPS = 2;
+const TOTAL_STEPS = 3;
+
+const baseStageCopy: Record<LifecycleBaseStage, { label: string; description: string }> = {
+  adolescent: { label: "Циклы только начались", description: "Простой дневник и понятные объяснения без взрослых разделов." },
+  cycle: { label: "Циклы продолжаются", description: "Месячные, симптомы, ПМС и личные закономерности." },
+  perimenopause: { label: "Цикл заметно меняется", description: "Изменения кровотечений, приливы, сон и настроение." },
+  menopause_postmenopause: { label: "Месячных уже нет", description: "Самочувствие, сон, интимное здоровье и назначенная терапия." },
+};
+
+const journeyCopy: Record<LifecycleJourney, { label: string; description: string }> = {
+  trying_to_conceive: { label: "Планирую беременность", description: "Добавить тесты, температуру и наблюдения за фертильностью." },
+  pregnancy: { label: "Беременна", description: "Переключить Mira на самочувствие, лекарства и вопросы врачу." },
+  postpartum: { label: "Недавно родила", description: "Добавить восстановление, настроение, сон и кормление." },
+};
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [lastPeriod, setLastPeriod] = useState("");
   const [dateUnknown, setDateUnknown] = useState(false);
-  const [cycleLength, setCycleLength] = useState(28);
   const [periodLength, setPeriodLength] = useState(5);
   const [cyclePattern, setCyclePattern] = useState<"regular" | "irregular" | "unknown">("regular");
-  const [lifecycleMode, setLifecycleModeValue] = useState<LifecycleMode>("cycle");
+  const [baseStage, setBaseStage] = useState<LifecycleBaseStage>("cycle");
+  const [stageUnknown, setStageUnknown] = useState(false);
+  const [journey, setJourney] = useState<LifecycleJourney | undefined>();
   const [goal, setGoal] = useState<LifecycleGoal>("understand_cycle");
   const [selectedPrograms, setSelectedPrograms] = useState<CareProgram[]>([]);
   const [pregnancyWeek, setPregnancyWeek] = useState("");
@@ -35,11 +49,14 @@ export default function OnboardingPage() {
       if (!profile) return router.replace("/register");
       setLastPeriod(profile.lastPeriod ?? "");
       setDateUnknown((profile.onboardingStep ?? 1) >= 3 && !profile.lastPeriod);
-      setCycleLength(profile.cycleLength ?? 28);
       setPeriodLength(profile.periodLength ?? 5);
       setCyclePattern(profile.cyclePattern ?? "regular");
-      const mode = profile.lifecycle?.active?.kind ?? "cycle";
-      setLifecycleModeValue(mode);
+      const active = profile.lifecycle?.active;
+      const storedBase = active?.baseKind ?? (active?.kind && lifecycleBaseStages.includes(active.kind as LifecycleBaseStage) ? active.kind as LifecycleBaseStage : "cycle");
+      const storedJourney = active?.journeyKind ?? (active?.kind && ["trying_to_conceive", "pregnancy", "postpartum"].includes(active.kind) ? active.kind as LifecycleJourney : undefined);
+      const mode = resolveLifecycleMode({ baseKind: storedBase, journeyKind: storedJourney });
+      setBaseStage(storedBase);
+      setJourney(storedJourney);
       setGoal(normalizeGoalForMode(mode, profile.goal));
       setSelectedPrograms(normalizeProgramsForMode(mode, profile.carePrograms));
       setStep(Math.min(TOTAL_STEPS, Math.max(1, profile.onboardingStep ?? 1)));
@@ -51,28 +68,35 @@ export default function OnboardingPage() {
   async function next(event: FormEvent) {
     event.preventDefault();
     setError("");
-    if (step === 2 && modeSupportsCycleForecast(lifecycleMode) && !lastPeriod && !dateUnknown) return setError("Выберите дату или нажмите «Не помню точно»");
+    const lifecycleMode = resolveLifecycleMode({ baseKind: baseStage, journeyKind: journey });
+    if (step === 3 && getLifecycleModeDefinition(lifecycleMode).supportsCycleForecast && !lastPeriod && !dateUnknown) return setError("Выберите дату или нажмите «Не помню точно»");
 
     setIsSaving(true);
     try {
       if (step === 1) {
-        await setLifecycleMode(lifecycleMode, "onboarding", {
-          ...(pregnancyWeek ? { pregnancyWeek: Number(pregnancyWeek) } : {}),
-          ...(postpartumStart ? { postpartumStart } : {}),
-          ...(lifecycleMode === "perimenopause" ? { trackBleeding } : {}),
-        });
+        void trackProductEvent("lifecycle_base_selected", "/onboarding");
         await saveProfile({ onboardingStep: 2 });
         void trackProductEvent("onboarding_step_completed", "/onboarding");
         setStep(2);
+      } else if (step === 2) {
+        void trackProductEvent("lifecycle_journey_selected", "/onboarding");
+        await setLifecycleContext({ baseKind: baseStage, journeyKind: journey }, "onboarding", {
+          stageUncertain: stageUnknown,
+          ...(pregnancyWeek ? { pregnancyWeek: Number(pregnancyWeek) } : {}),
+          ...(postpartumStart ? { postpartumStart } : {}),
+          ...(baseStage === "perimenopause" ? { trackBleeding } : {}),
+        });
+        await saveProfile({ onboardingStep: 3 });
+        void trackProductEvent("onboarding_step_completed", "/onboarding");
+        setStep(3);
       } else {
         await saveProfile({
           onboardingComplete: true,
           onboardingStep: TOTAL_STEPS,
           goal,
           carePrograms: selectedPrograms,
-          ...(modeSupportsCycleForecast(lifecycleMode) ? {
+          ...(getLifecycleModeDefinition(lifecycleMode).supportsCycleForecast ? {
             ...(dateUnknown ? { lastPeriod: undefined } : { lastPeriod }),
-            cycleLength,
             cyclePattern,
             periodLength,
           } : {}),
@@ -87,8 +111,19 @@ export default function OnboardingPage() {
     }
   }
 
-  function chooseLifecycleMode(mode: LifecycleMode) {
-    setLifecycleModeValue(mode);
+  function chooseBaseStage(value: LifecycleBaseStage, uncertain = false) {
+    setBaseStage(value);
+    setStageUnknown(uncertain);
+    const nextJourney = journey && journeyIsAvailableForBase(value, journey) ? journey : undefined;
+    setJourney(nextJourney);
+    const mode = resolveLifecycleMode({ baseKind: value, journeyKind: nextJourney });
+    setGoal(getDefaultGoalForMode(mode));
+    setSelectedPrograms((current) => normalizeProgramsForMode(mode, current));
+  }
+
+  function chooseJourney(value?: LifecycleJourney) {
+    setJourney(value);
+    const mode = resolveLifecycleMode({ baseKind: baseStage, journeyKind: value });
     setGoal(getDefaultGoalForMode(mode));
     setSelectedPrograms((current) => normalizeProgramsForMode(mode, current));
   }
@@ -106,6 +141,8 @@ export default function OnboardingPage() {
 
   if (isLoading) return <main className="onboarding-page onboarding-loading"><LoaderCircle /><p>Загружаем…</p></main>;
 
+  const lifecycleMode: LifecycleMode = resolveLifecycleMode({ baseKind: baseStage, journeyKind: journey });
+
   return (
     <main className="onboarding-page onboarding-minimal">
       <header className="onboarding-header"><Link className="logo" href="/"><span className="logo-mark"><MoonStar /></span><span>Mira</span></Link><span className="step-count">{step} из {TOTAL_STEPS}</span></header>
@@ -116,23 +153,37 @@ export default function OnboardingPage() {
           {step === 1 && <div className="onboarding-step onboarding-welcome">
             <span className="welcome-orb"><Sparkles /></span>
             <small>Добро пожаловать в Mira</small>
-            <h1>Что актуально сейчас?</h1>
-            <p>Это настраивает Mira под ваш период жизни. Режим можно изменить позже, история останется с вами.</p>
-            <div className="goal-list">{lifecycleModes.map((mode) => <button className={lifecycleMode === mode ? "selected" : ""} type="button" onClick={() => chooseLifecycleMode(mode)} key={mode}><span className="goal-radio"><i /></span><span><strong>{lifecycleModeCopy[mode].label}</strong><small>{lifecycleModeCopy[mode].description}</small></span></button>)}</div>
+            <h1>Что происходит с циклом?</h1>
+            <p>Выберите наиболее близкий вариант. Возраст ничего не переключит автоматически, а выбор можно изменить позже.</p>
+            <div className="goal-list">{lifecycleBaseStages.map((item) => <button className={!stageUnknown && baseStage === item ? "selected" : ""} type="button" onClick={() => chooseBaseStage(item)} key={item}><span className="goal-radio"><i /></span><span><strong>{baseStageCopy[item].label}</strong><small>{baseStageCopy[item].description}</small></span></button>)}</div>
+            <button className={`onboarding-unsure ${stageUnknown ? "selected" : ""}`} type="button" onClick={() => chooseBaseStage("cycle", true)}>Не уверена — помогите выбрать позже</button>
           </div>}
 
-          {step === 2 && <div className="onboarding-step onboarding-finish-setup">
+          {step === 2 && <div className="onboarding-step onboarding-journey-step">
+            <span className="step-icon"><Sparkles /></span>
+            <h1>Есть ли особый сценарий?</h1>
+            <p>Это временная настройка поверх выбранного этапа. После завершения Mira вернётся к вашему обычному режиму.</p>
+            <div className="goal-list">
+              <button className={!journey ? "selected" : ""} type="button" onClick={() => chooseJourney(undefined)}><span className="goal-radio"><i /></span><span><strong>Нет, не сейчас</strong><small>Продолжить с выбранным этапом жизни.</small></span></button>
+              {(["trying_to_conceive", "pregnancy", "postpartum"] as const).filter((item) => journeyIsAvailableForBase(baseStage, item)).map((item) => <button className={journey === item ? "selected" : ""} type="button" onClick={() => chooseJourney(item)} key={item}><span className="goal-radio"><i /></span><span><strong>{journeyCopy[item].label}</strong><small>{journeyCopy[item].description}</small></span></button>)}
+            </div>
+            {journey === "pregnancy" && <label className="large-field onboarding-compact-field"><span>Неделя беременности <em>необязательно</em></span><input type="number" min="1" max="42" value={pregnancyWeek} placeholder="Например, 18" onChange={(event) => setPregnancyWeek(event.target.value)} /></label>}
+            {journey === "postpartum" && <label className="large-field onboarding-date-field onboarding-compact-field"><span>Дата родов <em>необязательно</em></span><input type="date" max={new Date().toISOString().slice(0, 10)} value={postpartumStart} onChange={(event) => setPostpartumStart(event.target.value)} /></label>}
+            {baseStage === "perimenopause" && !journey && <button className={`unknown-date centered ${trackBleeding ? "selected" : ""}`} type="button" onClick={() => setTrackBleeding((value) => !value)}><span><Check /></span>Хочу отмечать кровотечения и изменения цикла</button>}
+          </div>}
+
+          {step === 3 && <div className="onboarding-step onboarding-finish-setup">
             <span className="step-icon"><CalendarDays /></span>
             <h1>Что Mira должна помочь делать?</h1><p>Выберите одну главную цель. Дополнительные направления можно включить отдельно.</p>
             <div className="goal-list">{getGoalsForMode(lifecycleMode).map((item) => <button className={goal === item ? "selected" : ""} type="button" onClick={() => setGoal(item)} key={item}><span className="goal-radio"><i /></span><span><strong>{lifecycleGoalCopy[item].label}</strong><small>{lifecycleGoalCopy[item].description}</small></span></button>)}</div>
             <h2>Дополнительно</h2><div className="cycle-pattern-options">{getProgramsForMode(lifecycleMode).map((program) => <button className={selectedPrograms.includes(program) ? "selected" : ""} type="button" onClick={() => toggleProgram(program)} key={program}><span><Check /></span>{careProgramCopy[program].label}</button>)}</div>
-          {modeSupportsCycleForecast(lifecycleMode) ? <><h1>Настроим вашу стартовую точку</h1><p>Достаточно первого дня последних месячных. Остальное Mira уточнит по вашим отметкам.</p><label className={`large-field onboarding-date-field ${dateUnknown ? "field-disabled" : ""}`}><span>Первый день последних месячных</span><input type="date" value={lastPeriod} disabled={dateUnknown} max={new Date().toISOString().slice(0, 10)} onChange={(event) => { setLastPeriod(event.target.value); setError(""); }} /></label><button className={`unknown-date centered ${dateUnknown ? "selected" : ""}`} type="button" onClick={() => { setDateUnknown((value) => !value); setError(""); }}><span><Check /></span>Не помню точно</button><div className="onboarding-inline-setting"><span>Обычно месячные идут</span><div className="cycle-length-control compact"><button type="button" aria-label="Уменьшить длительность" onClick={() => setPeriodLength(Math.max(1, periodLength - 1))}>−</button><strong>{periodLength}<span>дней</span></strong><button type="button" aria-label="Увеличить длительность" onClick={() => setPeriodLength(Math.min(14, periodLength + 1))}>+</button></div></div><div className="cycle-pattern-options"><button className={cyclePattern === "irregular" ? "selected" : ""} type="button" onClick={() => setCyclePattern("irregular")}><span><Check /></span>Цикл часто меняется</button><button className={cyclePattern === "unknown" ? "selected" : ""} type="button" onClick={() => setCyclePattern("unknown")}><span><Check /></span>Не знаю</button></div></> : <><span className="ready-check"><Check /></span><small>Всё готово</small><h1>Mira подстроена под вас</h1><p>{lifecycleModeCopy[lifecycleMode].description}</p>{lifecycleMode === "pregnancy" && <label className="large-field"><span>Неделя беременности <em>необязательно</em></span><input type="number" min="1" max="42" value={pregnancyWeek} placeholder="Например, 18" onChange={(event) => setPregnancyWeek(event.target.value)} /></label>}{lifecycleMode === "postpartum" && <label className="large-field onboarding-date-field"><span>Дата родов <em>необязательно</em></span><input type="date" max={new Date().toISOString().slice(0, 10)} value={postpartumStart} onChange={(event) => setPostpartumStart(event.target.value)} /></label>}{lifecycleMode === "perimenopause" && <button className={`unknown-date centered ${trackBleeding ? "selected" : ""}`} type="button" onClick={() => setTrackBleeding((value) => !value)}><span><Check /></span>Хочу отмечать кровотечения и изменения цикла</button>}<div className="welcome-preview"><span><Sparkles /></span><div><small>{lifecycleModeCopy[lifecycleMode].shortLabel}</small><strong>После входа Mira покажет только нужные разделы. Настройки можно изменить позже.</strong></div></div></>}
+          {getLifecycleModeDefinition(lifecycleMode).supportsCycleForecast ? <><h2 className="onboarding-subheading">Стартовая точка</h2><p>Достаточно первого дня последних месячных.</p><label className={`large-field onboarding-date-field ${dateUnknown ? "field-disabled" : ""}`}><span>Первый день последних месячных</span><input type="date" value={lastPeriod} disabled={dateUnknown} max={new Date().toISOString().slice(0, 10)} onChange={(event) => { setLastPeriod(event.target.value); setError(""); }} /></label><button className={`unknown-date centered ${dateUnknown ? "selected" : ""}`} type="button" onClick={() => { setDateUnknown((value) => !value); setError(""); }}><span><Check /></span>Не помню точно</button><div className="onboarding-inline-setting"><span>Обычно месячные идут</span><div className="cycle-length-control compact"><button type="button" aria-label="Уменьшить длительность" onClick={() => setPeriodLength(Math.max(1, periodLength - 1))}>−</button><strong>{periodLength}<span>дней</span></strong><button type="button" aria-label="Увеличить длительность" onClick={() => setPeriodLength(Math.min(14, periodLength + 1))}>+</button></div></div><div className="cycle-pattern-options"><button className={cyclePattern === "irregular" ? "selected" : ""} type="button" onClick={() => setCyclePattern("irregular")}><span><Check /></span>Цикл часто меняется</button><button className={cyclePattern === "unknown" ? "selected" : ""} type="button" onClick={() => setCyclePattern("unknown")}><span><Check /></span>Не знаю</button></div></> : <div className="welcome-preview"><span><Sparkles /></span><div><small>{getLifecycleModeDefinition(lifecycleMode).shortLabel}</small><strong>После входа Mira покажет только нужные разделы. Настройки можно изменить позже.</strong></div></div>}
           </div>}
 
           {error && <p className="form-error onboarding-error" role="alert">{error}</p>}
           <div className="onboarding-actions">
             {step > 1 && <button className="back-button" type="button" disabled={isSaving} onClick={goBack}><ArrowLeft /> Назад</button>}
-            <button className="button" type="submit" disabled={isSaving} aria-busy={isSaving}>{isSaving ? <><LoaderCircle className="spin" /> Готовим Mira</> : <>{step === 1 ? "Продолжить" : "Открыть Mira"}<ArrowRight /></>}</button>
+            <button className="button" type="submit" disabled={isSaving} aria-busy={isSaving}>{isSaving ? <><LoaderCircle className="spin" /> Готовим Mira</> : <>{step < TOTAL_STEPS ? "Продолжить" : "Открыть Mira"}<ArrowRight /></>}</button>
           </div>
         </form>
       </section>

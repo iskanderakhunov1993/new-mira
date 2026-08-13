@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getLifecycleModeDefinition, modeAllowsCycleHistory, modeSupportsCycleForecast } from "./lifecycle-mode";
+import { filterLifecycleDiaryOptions, getLifecycleModeDefinition, lifecycleContextFromStage, modeAllowsCycleHistory, modeSupportsCycleForecast, resolveHealthStageMode } from "./lifecycle-mode";
+
+test("resolves the effective experience from base stage and temporary journey", () => {
+  assert.equal(resolveHealthStageMode({ kind: "perimenopause", baseKind: "perimenopause" }), "perimenopause");
+  assert.equal(resolveHealthStageMode({ kind: "pregnancy", baseKind: "perimenopause", journeyKind: "pregnancy" }), "pregnancy");
+  assert.deepEqual(lifecycleContextFromStage({ kind: "postpartum", baseKind: "cycle", journeyKind: "postpartum" }), {
+    baseKind: "cycle",
+    journeyKind: "postpartum",
+  });
+});
+
+test("supports legacy stages and rejects impossible journey combinations", () => {
+  assert.equal(resolveHealthStageMode({ kind: "trying_to_conceive" }), "trying_to_conceive");
+  assert.deepEqual(lifecycleContextFromStage({ kind: "pregnancy", baseKind: "adolescent", journeyKind: "pregnancy" }), {
+    baseKind: "adolescent",
+  });
+  assert.deepEqual(lifecycleContextFromStage(null), { baseKind: "cycle" });
+});
 
 test("cycle forecasts are limited to adolescent, cycle and planning modes", () => {
   assert.equal(modeSupportsCycleForecast("adolescent"), true);
@@ -56,4 +73,12 @@ test("adolescent mode keeps cycle tracking but removes adult and fertility secti
   assert.equal(definition.diarySections.includes("tests"), false);
   assert.equal(definition.diarySections.includes("lifestyle"), false);
   assert.equal(definition.diarySections.includes("measurements"), false);
+});
+
+test("specialized diaries remove symptoms from unrelated life stages", () => {
+  const options = ["Спазмы", "Усталость", "Приливы жара", "Ночная потливость", "Чувствительная грудь"];
+  assert.deepEqual(filterLifecycleDiaryOptions("adolescent", "symptoms", options), ["Спазмы", "Усталость", "Чувствительная грудь"]);
+  assert.deepEqual(filterLifecycleDiaryOptions("pregnancy", "symptoms", options), ["Усталость", "Чувствительная грудь"]);
+  assert.deepEqual(filterLifecycleDiaryOptions("menopause_postmenopause", "symptoms", options), ["Усталость", "Приливы жара", "Ночная потливость"]);
+  assert.deepEqual(filterLifecycleDiaryOptions("cycle", "symptoms", options), options);
 });

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { evaluateAssessment, type AssessmentAnswers, type AssessmentType, type HealthAssessment } from "@/lib/domain/assessment";
 import { buildEntryReplacementPayload } from "@/lib/domain/entry-replacement";
-import type { HealthStage, HealthStageSource, LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { isLifecycleBaseStage, resolveLifecycleMode, type HealthStage, type HealthStageSource, type LifecycleBaseStage, type LifecycleContext, type LifecycleJourney, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import type { MedicationIntake } from "@/lib/domain/medication";
 import { getLifecycleTransitionPreview, type CareProgram, type LifecycleGoal } from "@/lib/domain/lifecycle-personalization";
 
@@ -146,6 +146,7 @@ function buildLocalDemoProfile(): MiraProfile {
       active: {
         id: "demo-stage-cycle",
         kind: "cycle",
+        baseKind: "cycle",
         startedOn: localDate(starts.at(-1)!),
         source: "migration",
         confidence: "self_reported",
@@ -153,6 +154,7 @@ function buildLocalDemoProfile(): MiraProfile {
       history: [{
         id: "demo-stage-cycle",
         kind: "cycle",
+        baseKind: "cycle",
         startedOn: localDate(starts.at(-1)!),
         source: "migration",
         confidence: "self_reported",
@@ -235,7 +237,7 @@ function previousLocalDate(date: string) {
   return value.toISOString().slice(0, 10);
 }
 
-export async function setLifecycleMode(kind: LifecycleMode, source: Extract<HealthStageSource, "onboarding" | "profile" | "confirmed_test" | "user_confirmation"> = "user_confirmation", metadata?: Record<string, string | number | boolean | null>): Promise<MiraProfile> {
+export async function setLifecycleMode(kind: LifecycleMode, source: Extract<HealthStageSource, "onboarding" | "profile" | "confirmed_test" | "user_confirmation"> = "user_confirmation", metadata?: Record<string, string | number | boolean | null>, outcome?: "birth" | "loss" | "termination" | "not_specified"): Promise<MiraProfile> {
   const current = memoryProfile ?? await getProfile();
   if (!current) throw new Error("Профиль не найден");
   if (current.lifecycle?.active?.kind === kind) return current;
@@ -243,23 +245,57 @@ export async function setLifecycleMode(kind: LifecycleMode, source: Extract<Heal
   if (isLocalDemoMode()) {
     const startedOn = localDate(0);
     const previousActive = current.lifecycle?.active;
-    const preview = getLifecycleTransitionPreview(previousActive?.kind ?? "cycle", kind, current.goal, current.carePrograms);
+    const fallbackBase: LifecycleBaseStage = previousActive && isLifecycleBaseStage(previousActive.baseKind) ? previousActive.baseKind : previousActive && isLifecycleBaseStage(previousActive.kind) ? previousActive.kind : "cycle";
+    const nextContext: LifecycleContext = isLifecycleBaseStage(kind) ? { baseKind: kind } : { baseKind: fallbackBase, journeyKind: kind as LifecycleJourney };
+    const preview = getLifecycleTransitionPreview(previousActive?.kind ?? "cycle", resolveLifecycleMode(nextContext), current.goal, current.carePrograms);
     const history = [
       {
         id: `demo-stage-${kind}-${Date.now()}`,
         kind,
+        baseKind: nextContext.baseKind,
+        journeyKind: nextContext.journeyKind,
+        returnToKind: nextContext.journeyKind ? nextContext.baseKind : undefined,
         startedOn,
         source,
         confidence: source === "confirmed_test" ? "confirmed" : "self_reported",
         metadata,
       } satisfies HealthStage,
-      ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn) }] : current.lifecycle?.history ?? []),
+      ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn), metadata: outcome ? { ...previousActive.metadata, journeyOutcome: outcome } : previousActive.metadata }] : current.lifecycle?.history ?? []),
     ];
     memoryProfile = { ...current, goal: preview.nextGoal, carePrograms: preview.nextPrograms, lifecycle: { active: history[0], history } };
     return memoryProfile;
   }
 
-  await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ kind, source, metadata }) });
+  await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ kind, source, metadata, outcome }) });
+  const updated = await getProfile({ refresh: true });
+  if (!updated) throw new Error("Профиль не найден");
+  return updated;
+}
+
+export async function setLifecycleContext(context: LifecycleContext, source: Extract<HealthStageSource, "onboarding" | "profile" | "confirmed_test" | "user_confirmation"> = "user_confirmation", metadata?: Record<string, string | number | boolean | null>, outcome?: "birth" | "loss" | "termination" | "not_specified"): Promise<MiraProfile> {
+  const current = memoryProfile ?? await getProfile();
+  if (!current) throw new Error("Профиль не найден");
+  const kind = resolveLifecycleMode(context);
+  if (isLocalDemoMode()) {
+    const startedOn = localDate(0);
+    const previousActive = current.lifecycle?.active;
+    const preview = getLifecycleTransitionPreview(previousActive?.kind ?? "cycle", kind, current.goal, current.carePrograms);
+    const stage: HealthStage = {
+      id: `demo-stage-${kind}-${Date.now()}`,
+      kind,
+      baseKind: context.baseKind,
+      journeyKind: context.journeyKind,
+      returnToKind: context.journeyKind ? context.baseKind : undefined,
+      startedOn,
+      source,
+      confidence: source === "confirmed_test" ? "confirmed" : "self_reported",
+      metadata,
+    };
+    const history = [stage, ...(previousActive ? [{ ...previousActive, endedOn: previousLocalDate(startedOn), metadata: outcome ? { ...previousActive.metadata, journeyOutcome: outcome } : previousActive.metadata }] : current.lifecycle?.history ?? [])];
+    memoryProfile = { ...current, goal: preview.nextGoal, carePrograms: preview.nextPrograms, lifecycle: { active: stage, history } };
+    return memoryProfile;
+  }
+  await fetchJson("/api/lifecycle/stages", { method: "POST", body: JSON.stringify({ ...context, source, metadata, outcome }) });
   const updated = await getProfile({ refresh: true });
   if (!updated) throw new Error("Профиль не найден");
   return updated;
@@ -396,6 +432,8 @@ export type ProductEventName =
   | "onboarding_started"
   | "onboarding_step_completed"
   | "onboarding_completed"
+  | "lifecycle_base_selected"
+  | "lifecycle_journey_selected"
   | "spotlight_shown"
   | "spotlight_skipped"
   | "spotlight_completed"

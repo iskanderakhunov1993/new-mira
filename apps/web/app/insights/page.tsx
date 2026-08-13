@@ -39,7 +39,7 @@ import {
 import { buildPersonalization } from "@/lib/personalization";
 import { buildCycleAttention } from "@/lib/domain/cycle-period-stats";
 import { buildInsightFeed, type InsightFeedItem } from "@/lib/domain/insight-feed";
-import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleModeDefinition, resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import styles from "./insights.module.css";
@@ -206,7 +206,7 @@ export default function InsightsPage() {
   const trackedDays = entries.filter((entry) => entry.period || entry.symptoms?.length || entry.pain !== undefined || entry.mood || entry.energy || entry.sleepHours !== undefined || entry.medicationIntakes?.length).length;
   const symptomMarks = entries.reduce((sum, entry) => sum + (entry.symptoms?.length ?? 0), 0);
   const fertilityTracking = useMemo(() => buildFertilityTrackingSummary(entries), [entries]);
-  const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
+  const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
   const observationCopy = observationModeCopy(lifecycleMode);

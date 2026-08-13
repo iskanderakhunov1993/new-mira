@@ -8,10 +8,11 @@ import { getProfile, type MiraProfile } from "@/lib/demo-session";
 import { cyclePhaseForDate } from "@/lib/domain/cycle-phase";
 import { buildKnowledgeRecommendations } from "@/lib/domain/knowledge-recommendations";
 import { knowledgeArticles, knowledgeTopics, type KnowledgeTopicId } from "@/lib/knowledge-library";
-import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleModeDefinition, resolveHealthStageMode } from "@/lib/domain/lifecycle-mode";
 
 const primaryTopicIds: KnowledgeTopicId[] = ["cycle", "period", "wellbeing", "pms", "important", "fertility"];
 const perimenopauseTopicIds: KnowledgeTopicId[] = ["perimenopause", "wellbeing", "important", "conditions", "sexual-health"];
+const menopauseTopicIds: KnowledgeTopicId[] = ["menopause", "wellbeing", "important", "conditions", "sexual-health"];
 const adolescentTopicIds: KnowledgeTopicId[] = ["adolescent", "period", "wellbeing", "pms", "important"];
 const planningTopicIds: KnowledgeTopicId[] = ["fertility", "cycle", "discharge", "wellbeing", "important"];
 const pregnancyTopicIds: KnowledgeTopicId[] = ["pregnancy", "wellbeing", "important", "conditions"];
@@ -30,7 +31,7 @@ export default function KnowledgePage() {
     void getProfile().then((current) => { setProfile(current); setProfileStatus("ready"); }).catch(() => setProfileStatus("error"));
   }, []);
   const today = new Date().toISOString().slice(0, 10);
-  const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
+  const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   const phase = modeDefinition.supportsCycleForecast ? cyclePhaseForDate({ entries: profile?.entries ?? [], lastPeriod: profile?.lastPeriod, cycleLength: profile?.cycleLength, periodLength: profile?.periodLength, date: today }) : undefined;
   const recommendedArticles = useMemo(() => buildKnowledgeRecommendations({ entries: profile?.entries ?? [], today, phase, lifecycleMode }).map((item) => ({ ...item, article: knowledgeArticles.find((article) => article.id === item.articleId)! })).filter((item) => item.article), [lifecycleMode, phase, profile, today]);
@@ -44,7 +45,7 @@ export default function KnowledgePage() {
   }, [activeTopic, query]);
   const isBrowsing = showAllArticles || activeTopic !== "all" || query.trim().length > 0;
   const activeTopicTitle = knowledgeTopics.find((topic) => topic.id === activeTopic)?.title;
-  const relevantTopicIds = lifecycleMode === "adolescent" ? adolescentTopicIds : lifecycleMode === "trying_to_conceive" ? planningTopicIds : lifecycleMode === "pregnancy" ? pregnancyTopicIds : lifecycleMode === "postpartum" ? postpartumTopicIds : modeDefinition.analyticsFocus === "observations" ? perimenopauseTopicIds : primaryTopicIds;
+  const relevantTopicIds = lifecycleMode === "adolescent" ? adolescentTopicIds : lifecycleMode === "trying_to_conceive" ? planningTopicIds : lifecycleMode === "pregnancy" ? pregnancyTopicIds : lifecycleMode === "postpartum" ? postpartumTopicIds : lifecycleMode === "menopause_postmenopause" ? menopauseTopicIds : lifecycleMode === "perimenopause" ? perimenopauseTopicIds : primaryTopicIds;
   const displayedTopics = showAllTopics ? knowledgeTopics : knowledgeTopics.filter((topic) => relevantTopicIds.includes(topic.id));
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export default function KnowledgePage() {
 
   return <main className="knowledge-page"><div className="knowledge-shell">
     <header className="knowledge-header"><h1>Знания</h1></header>
-    <label className="knowledge-search"><Search /><input aria-label="Поиск по статьям" value={query} onChange={(event) => { setQuery(event.target.value); setActiveTopic("all"); setShowAllArticles(false); }} placeholder={lifecycleMode === "adolescent" ? "Поиск: первые месячные, боль, ПМС…" : lifecycleMode === "trying_to_conceive" ? "Поиск: ЛГ-тест, температура, фертильность…" : lifecycleMode === "pregnancy" ? "Поиск: самочувствие, лекарства, вопросы врачу…" : lifecycleMode === "postpartum" ? "Поиск: восстановление, сон, самочувствие…" : modeDefinition.analyticsFocus === "observations" ? "Поиск: приливы, сон, настроение…" : "Поиск: ПМС, овуляция, боль…"} /><span>{knowledgeArticles.length} материалов</span></label>
+    <label className="knowledge-search"><Search /><input aria-label="Поиск по статьям" value={query} onChange={(event) => { setQuery(event.target.value); setActiveTopic("all"); setShowAllArticles(false); }} placeholder={lifecycleMode === "adolescent" ? "Поиск: первые месячные, боль, ПМС…" : lifecycleMode === "trying_to_conceive" ? "Поиск: ЛГ-тест, температура, фертильность…" : lifecycleMode === "pregnancy" ? "Поиск: самочувствие, лекарства, вопросы врачу…" : lifecycleMode === "postpartum" ? "Поиск: восстановление, сон, самочувствие…" : lifecycleMode === "menopause_postmenopause" ? "Поиск: приливы, сон, комфорт, терапия…" : lifecycleMode === "perimenopause" ? "Поиск: приливы, сон, кровотечения…" : "Поиск: ПМС, овуляция, боль…"} /><span>{knowledgeArticles.length} материалов</span></label>
     {!query.trim() && <section className="knowledge-now" aria-labelledby="knowledge-now-title"><div className="knowledge-now-heading"><div><span>{modeDefinition.shortLabel}</span><h2 id="knowledge-now-title">Подходит сейчас</h2><p>{lifecycleMode === "adolescent" ? "Понятные материалы о первых циклах, самочувствии и ситуациях, когда лучше попросить помощи." : lifecycleMode === "trying_to_conceive" ? "Материалы о тестах, температуре и календарных ориентирах без обещаний овуляции или беременности." : lifecycleMode === "pregnancy" ? "Материалы о самочувствии, лекарствах и вопросах, которые можно подготовить для врача. Это подборка для чтения, а не медицинская рекомендация." : lifecycleMode === "postpartum" ? "Материалы о восстановлении, сне и самочувствии после родов. Это подборка для чтения, а не медицинская рекомендация." : modeDefinition.analyticsFocus === "observations" ? "Материалы о самочувствии в текущем периоде жизни и ваших отметках. Это подборка для чтения, а не медицинский вывод." : "Материалы по текущему циклу и сегодняшним отметкам. Это подборка для чтения, а не медицинский вывод."}</p></div></div>{profileStatus === "loading" ? <div className="knowledge-now-state">Подбираем материалы…</div> : profileStatus === "error" ? <div className="knowledge-now-state">Не удалось загрузить персональную подборку. Все статьи доступны ниже.</div> : <div className="knowledge-now-grid">{recommendedArticles.map(({ article, reason }) => <Link className="knowledge-now-card" href={`/knowledge/${article.id}`} key={article.id}><small>{reason}</small><h3>{article.title}</h3><span>{article.category} · {article.time}</span><ArrowUpRight /></Link>)}</div>}</section>}
     {!query.trim() && <button className="knowledge-safety-shortcut" onClick={() => browseTopic("important")} type="button"><ShieldAlert /><span><strong>Когда нужна помощь</strong><small>Симптомы, которые не стоит откладывать</small></span><ArrowRight /></button>}
     {!query.trim() && <section className="knowledge-topics" aria-labelledby="knowledge-topics-title">

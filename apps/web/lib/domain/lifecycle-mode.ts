@@ -15,12 +15,69 @@ export type HealthStageConfidence = "confirmed" | "self_reported";
 export type HealthStage = {
   id: string;
   kind: LifecycleMode;
+  baseKind: LifecycleBaseStage;
+  journeyKind?: LifecycleJourney;
+  returnToKind?: LifecycleBaseStage;
   startedOn: string;
   endedOn?: string;
   source: HealthStageSource;
   confidence: HealthStageConfidence;
   metadata?: Record<string, unknown>;
 };
+
+export const lifecycleBaseStages = ["adolescent", "cycle", "perimenopause", "menopause_postmenopause"] as const;
+export type LifecycleBaseStage = typeof lifecycleBaseStages[number];
+
+export const lifecycleJourneys = ["trying_to_conceive", "pregnancy", "postpartum"] as const;
+export type LifecycleJourney = typeof lifecycleJourneys[number];
+
+export type LifecycleContext = {
+  baseKind: LifecycleBaseStage;
+  journeyKind?: LifecycleJourney;
+};
+
+export function isLifecycleBaseStage(value: unknown): value is LifecycleBaseStage {
+  return typeof value === "string" && lifecycleBaseStages.includes(value as LifecycleBaseStage);
+}
+
+export function isLifecycleJourney(value: unknown): value is LifecycleJourney {
+  return typeof value === "string" && lifecycleJourneys.includes(value as LifecycleJourney);
+}
+
+export function resolveLifecycleMode(context: LifecycleContext): LifecycleMode {
+  return context.journeyKind ?? context.baseKind;
+}
+
+export function lifecycleContextFromMode(mode: LifecycleMode, fallbackBase: LifecycleBaseStage = "cycle"): LifecycleContext {
+  return isLifecycleBaseStage(mode) ? { baseKind: mode } : { baseKind: fallbackBase, journeyKind: mode };
+}
+
+type LifecycleStageContext = Partial<Pick<HealthStage, "kind" | "baseKind" | "journeyKind">>;
+
+export function lifecycleContextFromStage(stage?: LifecycleStageContext | null): LifecycleContext {
+  const legacyMode = stage?.kind && lifecycleModes.includes(stage.kind) ? stage.kind : "cycle";
+  const legacyContext = lifecycleContextFromMode(legacyMode);
+  const baseKind = isLifecycleBaseStage(stage?.baseKind) ? stage.baseKind : legacyContext.baseKind;
+  const journeyKind = isLifecycleJourney(stage?.journeyKind)
+    ? stage.journeyKind
+    : isLifecycleJourney(legacyMode)
+      ? legacyMode
+      : undefined;
+
+  return journeyKind && journeyIsAvailableForBase(baseKind, journeyKind)
+    ? { baseKind, journeyKind }
+    : { baseKind };
+}
+
+export function resolveHealthStageMode(stage?: LifecycleStageContext | null): LifecycleMode {
+  return resolveLifecycleMode(lifecycleContextFromStage(stage));
+}
+
+export function journeyIsAvailableForBase(baseKind: LifecycleBaseStage, journeyKind?: LifecycleJourney): boolean {
+  if (!journeyKind) return true;
+  if (baseKind === "adolescent" || baseKind === "menopause_postmenopause") return false;
+  return true;
+}
 
 export type LifecycleDiarySection = "period" | "symptoms" | "mood" | "sleep" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "notes";
 export type LifecycleQuickActionIcon = "period" | "symptoms" | "concern" | "tests" | "temperature" | "medication" | "mood" | "sleep" | "feeding";
@@ -135,3 +192,35 @@ export function getLifecycleModeDefinition(mode?: LifecycleMode): LifecycleModeD
 export function modeSupportsCycleForecast(mode: LifecycleMode): boolean { return lifecycleModeDefinitions[mode].supportsCycleForecast; }
 export function modeRequiresCycleSetup(mode: LifecycleMode): boolean { return modeSupportsCycleForecast(mode); }
 export function modeAllowsCycleHistory(mode: LifecycleMode): boolean { return lifecycleModeDefinitions[mode].allowsCycleHistory; }
+
+const lifecycleDiaryOptionAllowlist: Partial<Record<LifecycleMode, Partial<Record<LifecycleDiarySection, readonly string[]>>>> = {
+  adolescent: {
+    symptoms: ["Всё в порядке", "Спазмы", "Головная боль", "Мигрень", "Головокружение", "Усталость", "Чувствительная грудь", "Боль в спине", "Боль внизу живота", "Озноб", "Бессонница"],
+    digestion: ["Без изменений", "Вздутие", "Тошнота", "Рвота", "Запор", "Диарея", "Газообразование", "Боль в животе", "Тяга к сладкому", "Повышенный аппетит", "Сниженный аппетит"],
+    energy: ["Высокая энергия", "Нормальная энергия", "Мало энергии", "Спокойствие", "Радость", "Стресс", "Тревога", "Раздражительность", "Перепады настроения", "Плаксивость", "Сложно сосредоточиться", "Нет мотивации"],
+  },
+  trying_to_conceive: {
+    symptoms: ["Всё в порядке", "Спазмы", "Головная боль", "Мигрень", "Головокружение", "Усталость", "Чувствительная грудь", "Боль в спине", "Боль внизу живота", "Отёки", "Бессонница"],
+  },
+  pregnancy: {
+    symptoms: ["Всё в порядке", "Головная боль", "Мигрень", "Головокружение", "Усталость", "Чувствительная грудь", "Боль в спине", "Боль внизу живота", "Боль в суставах", "Боль в мышцах", "Отёки", "Озноб", "Бессонница"],
+    digestion: ["Без изменений", "Вздутие", "Тошнота", "Рвота", "Запор", "Диарея", "Газообразование", "Боль в животе", "Изжога", "Тяга к сладкому", "Повышенный аппетит", "Сниженный аппетит"],
+    discharge: ["Выделений нет", "Кремообразные", "Водянистые", "Липкие", "Слизистые", "Кровомажущие", "Нетипичные", "Белые комковатые", "Серые", "С неприятным запахом", "Зуд во влагалище", "Жжение", "Сухость во влагалище"],
+    energy: ["Высокая энергия", "Нормальная энергия", "Мало энергии", "Спокойствие", "Радость", "Стресс", "Тревога", "Раздражительность", "Апатия", "Перепады настроения", "Подавленность", "Плаксивость", "Навязчивые мысли", "Сложно сосредоточиться", "Нет мотивации"],
+  },
+  postpartum: {
+    symptoms: ["Всё в порядке", "Головная боль", "Мигрень", "Головокружение", "Усталость", "Чувствительная грудь", "Боль в спине", "Боль внизу живота", "Боль в суставах", "Боль в мышцах", "Отёки", "Озноб", "Ночная потливость", "Бессонница", "Забывчивость"],
+    energy: ["Высокая энергия", "Нормальная энергия", "Мало энергии", "Спокойствие", "Радость", "Стресс", "Тревога", "Раздражительность", "Апатия", "Перепады настроения", "Подавленность", "Плаксивость", "Навязчивые мысли", "Сложно сосредоточиться", "Нет мотивации"],
+  },
+  perimenopause: {
+    symptoms: ["Всё в порядке", "Головная боль", "Мигрень", "Головокружение", "Усталость", "Чувствительная грудь", "Боль в спине", "Боль внизу живота", "Боль в суставах", "Боль в мышцах", "Отёки", "Приливы жара", "Озноб", "Ночная потливость", "Бессонница", "Забывчивость"],
+  },
+  menopause_postmenopause: {
+    symptoms: ["Всё в порядке", "Головная боль", "Мигрень", "Головокружение", "Усталость", "Боль в спине", "Боль в суставах", "Боль в мышцах", "Отёки", "Приливы жара", "Озноб", "Ночная потливость", "Бессонница", "Забывчивость"],
+  },
+};
+
+export function filterLifecycleDiaryOptions(mode: LifecycleMode, section: LifecycleDiarySection, options: readonly string[]): string[] {
+  const allowlist = lifecycleDiaryOptionAllowlist[mode]?.[section];
+  return allowlist ? options.filter((option) => allowlist.includes(option)) : [...options];
+}

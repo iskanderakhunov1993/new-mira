@@ -171,6 +171,9 @@ model HealthStage {
   userId     String   @map("user_id") @db.Uuid
   profile    Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
   kind       String
+  baseKind   String   @default("cycle") @map("base_kind")
+  journeyKind String? @map("journey_kind")
+  returnToKind String? @map("return_to_kind")
   startedOn  DateTime @db.Date @map("started_on")
   endedOn    DateTime? @db.Date @map("ended_on")
   source     String

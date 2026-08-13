@@ -17,8 +17,9 @@ import { calculateCycle } from "@/lib/domain/cycle-engine";
 import { cyclePhaseForDate } from "@/lib/domain/cycle-phase";
 import { buildTodayCards, type TodayCard } from "@/lib/domain/today-cards";
 import { buildDailyRecommendations } from "@/lib/domain/daily-recommendations";
-import { getLifecycleModeDefinition, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { getLifecycleModeDefinition, resolveHealthStageMode } from "@/lib/domain/lifecycle-mode";
 import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
+import { buildLifecycleTodayCards } from "@/lib/domain/lifecycle-today";
 
 const monthNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const weekdayNames = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
@@ -125,16 +126,13 @@ export default function TodayPage() {
     && cycleHistory.latestCompleted.length >= cycleHistory.recentRange.min
     && cycleHistory.latestCompleted.length <= cycleHistory.recentRange.max);
   const greeting = `${greetingForHour(today.getHours())}${profile?.name ? `, ${profile.name}` : ""}`;
-  const lifecycleMode = profile?.lifecycle?.active?.kind ?? "cycle" as LifecycleMode;
+  const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
   const modeDefinition = getLifecycleModeDefinition(lifecycleMode);
   const stageMetadata = profile?.lifecycle?.active?.metadata;
   const pregnancyWeek = positiveNumber(stageMetadata?.pregnancyWeek);
   const postpartumWeek = weeksSince(stageMetadata?.postpartumStart, todayKey);
   const dailyRecommendations = buildDailyRecommendations({ entries: profile?.entries ?? [], today: todayKey, weightKg: profile?.weightKg, lifecycleMode, phase: todayPhase });
-  const relevantTodayCards = modeDefinition.supportsCycleForecast
-    ? actualTodayCards
-    : actualTodayCards.filter((card) => card.kind !== "cycle" && card.href !== "/concerns/delay");
-  const todayCards: TodayCard[] = relevantTodayCards;
+  const todayCards: TodayCard[] = buildLifecycleTodayCards({ mode: lifecycleMode, entries: profile?.entries ?? [], today: todayKey, cycleCards: actualTodayCards });
 
   return (
     <main className="app-page flo-inspired-page today-compact-page">
