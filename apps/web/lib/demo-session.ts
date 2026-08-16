@@ -143,6 +143,16 @@ function buildLocalDemoProfile(): MiraProfile {
     { date: localDate(-7), lifecycleData: { menopause: { hotFlashCount: 2, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4, hotFlashTriggers: ["Не заметила триггера"] } } },
     { date: localDate(-6), lifecycleData: { menopause: { hotFlashCount: 6, hotFlashSeverity: 2, nightSweat: true, brainFog: true, therapyTaken: true, hotFlashTriggers: ["Стресс", "Острая еда"] } } },
   );
+  entries.push(
+    { date: localDate(-90), lifecycleData: { pregnancy: { gestationalWeek: 12, systolicPressure: 112, diastolicPressure: 70, appointmentPlanned: true } } },
+    { date: localDate(-62), lifecycleData: { pregnancy: { gestationalWeek: 16, systolicPressure: 114, diastolicPressure: 72 } } },
+    { date: localDate(-34), lifecycleData: { pregnancy: { gestationalWeek: 20, systolicPressure: 116, diastolicPressure: 74, appointmentPlanned: true } } },
+    { date: localDate(-6), lifecycleData: { pregnancy: { gestationalWeek: 24, systolicPressure: 118, diastolicPressure: 76 } } },
+    { date: localDate(-42), lifecycleData: { postpartum: { weeksSinceBirth: 2, feeding: "breastfeeding", recovery: "some_discomfort" } } },
+    { date: localDate(-28), lifecycleData: { postpartum: { weeksSinceBirth: 4, feeding: "breastfeeding", recovery: "comfortable" } } },
+    { date: localDate(-14), lifecycleData: { postpartum: { weeksSinceBirth: 6, feeding: "mixed", recovery: "comfortable" } } },
+    { date: localDate(-7), lifecycleData: { postpartum: { weeksSinceBirth: 7, feeding: "mixed", recovery: "comfortable" } } },
+  );
   const lutealSymptomDays = [-72, -70, -68, -44, -42, -40, -18, -16, -14];
   const lutealSymptomsByDay: Record<number, { name: string; level: 1 | 2 | 3 }[]> = {
     [-72]: [{ name: "Раздражительность", level: 2 }, { name: "Вздутие", level: 1 }],
