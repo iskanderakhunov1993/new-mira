@@ -43,6 +43,7 @@ import { resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecyc
 import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import { buildMenopauseAnalytics } from "@/lib/domain/lifecycle-menopause-analytics";
+import { buildPmsAnalytics } from "@/lib/domain/pms-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import styles from "./insights.module.css";
 
@@ -212,6 +213,8 @@ export default function InsightsPage() {
   const lifecycle = getLifecycleExperience(profile?.lifecycle?.active).forInsights();
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
   const menopauseAnalytics = useMemo(() => buildMenopauseAnalytics(entries, new Date().toISOString().slice(0, 10)), [entries]);
+  const pmsAnalytics = useMemo(() => buildPmsAnalytics(entries, new Date().toISOString().slice(0, 10)), [entries]);
+  const hasPmsProgram = Boolean(profile?.carePrograms?.includes("pms"));
   const observationCopy = observationModeCopy(lifecycleMode);
   const observationReady = observationAnalytics.trackedDays >= 5 && observationAnalytics.trackedWeeks >= 2;
   const ready = lifecycle.kind === "cycle" ? personalization.completed.length >= 3 : observationReady;
@@ -315,7 +318,23 @@ export default function InsightsPage() {
                 </Card> : <Card className={styles.emptyCard}><CardContent><Sparkles /><h2>{observationCopy.title}</h2><p>{observationCopy.empty} Сейчас: {observationAnalytics.trackedDays} дней с отметками · {observationAnalytics.trackedWeeks} недели.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card>}
               </section>
               {observationAnalytics.topSymptoms.length > 1 && <section aria-labelledby="more-insights-heading" className={styles.secondarySection}><div className={styles.sectionHeading}><div><small>Ещё по вашим отметкам</small><h2 id="more-insights-heading">Другие наблюдения</h2></div></div><div className={styles.secondaryList}>{observationAnalytics.topSymptoms.slice(1, 4).map((item) => <Link className={styles.secondaryInsight} href="/analytics" key={item.key}><span className={styles.secondaryPattern}><Lightbulb /></span><span><small>{item.days} дней за последние недели</small><strong>{item.name}</strong></span><ChevronRight /></Link>)}</div></section>}
-            </> : primary ? <>
+            </> : <>{hasPmsProgram && pmsAnalytics.ready && pmsAnalytics.pattern !== "insufficient" && <section aria-labelledby="pms-analytics-heading" className={styles.feedSection}>
+                <div className={styles.sectionHeading}><div><small>По фазам цикла</small><h2 id="pms-analytics-heading">Симптомы до и после середины цикла</h2></div></div>
+                <Card className={styles.primaryCard}>
+                  <CardHeader className={styles.primaryHeader}>
+                    <Badge className={styles.patternBadge} variant="secondary">Оценка по фазам</Badge>
+                    <CardTitle className={styles.primaryTitle}>{pmsAnalytics.pattern === "pms_pattern" ? "Симптомы чаще во второй половине цикла" : "Симптомы распределены равномерно"}</CardTitle>
+                    <CardDescription className={styles.primaryDescription}>Сравнение ваших отметок в первой и последних 14 днях цикла за {pmsAnalytics.cyclesAnalyzed} завершённых циклов. Это личное наблюдение по фазам, а не диагноз.</CardDescription>
+                    <CardAction className={styles.primaryIcon}><CalendarRange /></CardAction>
+                  </CardHeader>
+                  <CardContent className={styles.primaryContent}>
+                    <div className={styles.confidenceRow}><div><strong>{pmsAnalytics.lutealPerDay !== undefined ? `${pmsAnalytics.lutealPerDay.toLocaleString("ru-RU", { maximumFractionDigits: 1 })} против ${pmsAnalytics.follicularPerDay !== undefined ? pmsAnalytics.follicularPerDay.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) : "—"} в день` : "—"}</strong><span>нагрузка симптомов · лютеальная против фолликулярной фазы</span></div><Progress className={styles.confidenceProgress} value={pmsAnalytics.stable ? 92 : 68}><ProgressLabel>Надёжность</ProgressLabel><ProgressValue>{(_formattedValue, value) => `${value ?? 0}%`}</ProgressValue></Progress></div>
+                    {pmsAnalytics.topSymptoms.length > 0 && <div className={styles.secondaryList}>{pmsAnalytics.topSymptoms.slice(0, 4).map((item) => <div className={styles.secondaryInsight} key={item.name}><span className={styles.secondaryPattern}><Lightbulb /></span><span><small>{item.days} {item.days === 1 ? "день" : "дней"} во второй половине</small><strong>{item.name}</strong></span></div>)}</div>}
+                    <Accordion className={styles.evidenceAccordion}><AccordionItem value="pms-evidence"><AccordionTrigger className={styles.evidenceTrigger}>Как Mira делит цикл на фазы</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>Ориентир</strong>Вторая половина цикла оценивается как 14 дней перед началом следующих месячных — стандартная ориентировочная длина лютеиновой фазы.</p><p><strong>Ограничение</strong>Без тестов и температуры Mira не подтверждает овуляцию. Это описание ваших отметок по фазам, а не диагноз.</p></AccordionContent></AccordionItem></Accordion>
+                  </CardContent>
+                  <CardFooter className={styles.primaryFooter}><Link className={styles.primaryCta} href="/diary?section=symptoms">Добавить отметку <ArrowRight /></Link></CardFooter>
+                </Card>
+              </section>}{primary ? <>
               <section aria-labelledby="main-insight-heading" className={styles.feedSection}>
                 <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">Что Mira заметила</h2></div></div>
                 <PrimaryInsight
@@ -330,7 +349,7 @@ export default function InsightsPage() {
                 <div className={styles.sectionHeading}><div><small>Ещё по вашим отметкам</small><h2 id="more-insights-heading">Другие наблюдения</h2></div></div>
                 <div className={styles.secondaryList}>{secondary.map((item) => <SecondaryInsight item={item} key={item.id} onOpen={() => openInsight(item)} read={Boolean(interactions.get(item.id)?.readAt)} />)}</div>
               </section>}
-            </> : ready ? <Card className={styles.emptyCard}><CardContent><CircleCheck /><h2>Всё просмотрено</h2><p>Новых наблюдений пока нет. Mira покажет их, когда изменятся данные или появится устойчивое повторение.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card> : <Card className={styles.emptyCard}><CardContent><Sparkles /><h2>Собираем личную картину</h2><p>{personalization.completed.length} из 3 завершённых циклов · {trackedDays} дней с отметками. До достаточной выборки Mira не делает выводов.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card>}
+            </> : ready ? <Card className={styles.emptyCard}><CardContent><CircleCheck /><h2>Всё просмотрено</h2><p>Новых наблюдений пока нет. Mira покажет их, когда изменятся данные или появится устойчивое повторение.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card> : <Card className={styles.emptyCard}><CardContent><Sparkles /><h2>Собираем личную картину</h2><p>{personalization.completed.length} из 3 завершённых циклов · {trackedDays} дней с отметками. До достаточной выборки Mira не делает выводов.</p><Link href="/diary?section=symptoms">Добавить отметку</Link></CardContent></Card>}</>}
 
             <Accordion className={styles.transparency}>
               <AccordionItem value="data">

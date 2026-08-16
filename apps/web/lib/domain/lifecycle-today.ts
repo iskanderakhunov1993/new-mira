@@ -2,12 +2,14 @@ import type { DomainEntry } from "./types";
 import type { LifecycleMode } from "./lifecycle-mode";
 import type { TodayCard } from "./today-cards";
 import { buildMenopauseAnalytics } from "./lifecycle-menopause-analytics";
+import { buildPmsAnalytics } from "./pms-analytics";
 
 type LifecycleTodayInput = {
   mode: LifecycleMode;
   entries: DomainEntry[];
   today: string;
   cycleCards: TodayCard[];
+  carePrograms?: readonly string[];
 };
 
 function recentEntries(entries: DomainEntry[], today: string, days = 14) {
@@ -54,8 +56,25 @@ function menopauseCard(entries: DomainEntry[], today: string): TodayCard | undef
   return { kind: "observation", eyebrow: "По вашим отметкам", title: `${analytics.trackedDays} ${analytics.trackedDays === 1 ? "день" : "дней"} с отметками`, description: "Сон, настроение и самочувствие за 14 дней. Это наблюдение, а не медицинский вывод.", href: "/insights", tone: "pink" };
 }
 
+function pmsCard(entries: DomainEntry[], today: string): TodayCard | undefined {
+  const analytics = buildPmsAnalytics(entries, today);
+  if (analytics.pattern !== "pms_pattern") return undefined;
+  const top = analytics.topSymptoms[0];
+  return {
+    kind: "observation",
+    eyebrow: "По вашим отметкам",
+    title: top ? `${top.name} — чаще во второй половине цикла` : "Симптомы чаще во второй половине цикла",
+    description: `За ${analytics.cyclesAnalyzed} завершённых цикла. Это личное наблюдение по фазе, а не диагноз.`,
+    href: "/insights",
+    tone: "pink",
+  };
+}
+
 export function buildLifecycleTodayCards(input: LifecycleTodayInput): TodayCard[] {
-  if (input.mode === "cycle") return input.cycleCards;
+  if (input.mode === "cycle") {
+    const pms = input.carePrograms?.includes("pms") ? pmsCard(input.entries, input.today) : undefined;
+    return [...(pms ? [pms] : []), ...input.cycleCards];
+  }
   if (input.mode === "adolescent" || input.mode === "trying_to_conceive") {
     const cycle = input.cycleCards.filter((card) => card.kind !== "article").slice(0, 3);
     return [...cycle, readingCards[input.mode]!];

@@ -137,6 +137,22 @@ function buildLocalDemoProfile(): MiraProfile {
     { date: localDate(-7), lifecycleData: { menopause: { hotFlashCount: 2, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4 } } },
     { date: localDate(-6), lifecycleData: { menopause: { hotFlashCount: 6, hotFlashSeverity: 2, nightSweat: true, brainFog: true, therapyTaken: true } } },
   );
+  const lutealSymptomDays = [-72, -70, -68, -44, -42, -40, -18, -16, -14];
+  const lutealSymptomsByDay: Record<number, { name: string; level: 1 | 2 | 3 }[]> = {
+    [-72]: [{ name: "Раздражительность", level: 2 }, { name: "Вздутие", level: 1 }],
+    [-70]: [{ name: "Перепады настроения", level: 3 }],
+    [-68]: [{ name: "Чувствительная грудь", level: 2 }, { name: "Вздутие", level: 2 }],
+    [-44]: [{ name: "Раздражительность", level: 2 }],
+    [-42]: [{ name: "Перепады настроения", level: 2 }, { name: "Вздутие", level: 2 }],
+    [-40]: [{ name: "Чувствительная грудь", level: 2 }],
+    [-18]: [{ name: "Раздражительность", level: 3 }, { name: "Вздутие", level: 2 }],
+    [-16]: [{ name: "Перепады настроения", level: 3 }],
+    [-14]: [{ name: "Чувствительная грудь", level: 2 }, { name: "Раздражительность", level: 2 }],
+  };
+  for (const offset of lutealSymptomDays) {
+    const marks = lutealSymptomsByDay[offset];
+    entries.push({ date: localDate(offset), symptoms: marks.map((mark) => mark.name), symptomIntensity: Object.fromEntries(marks.map((mark) => [mark.name, mark.level])) as Record<string, 1 | 2 | 3>, mood: "low" });
+  }
   return {
     email: "demo@mira.local",
     name: "Анна",

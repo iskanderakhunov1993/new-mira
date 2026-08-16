@@ -103,7 +103,7 @@ export default function TodayPage() {
   const pregnancyWeek = positiveNumber(stageMetadata?.pregnancyWeek);
   const postpartumWeek = weeksSince(stageMetadata?.postpartumStart, todayKey);
   const dailyRecommendations = buildDailyRecommendations({ entries: profile?.entries ?? [], today: todayKey, weightKg: profile?.weightKg, lifecycleMode, phase: todayPhase });
-  const todayCards: TodayCard[] = buildLifecycleTodayCards({ mode: lifecycleMode, entries: profile?.entries ?? [], today: todayKey, cycleCards: actualTodayCards });
+  const todayCards: TodayCard[] = buildLifecycleTodayCards({ mode: lifecycleMode, entries: profile?.entries ?? [], today: todayKey, cycleCards: actualTodayCards, carePrograms: profile?.carePrograms ?? [] });
 
   return (
     <main className={`app-page flo-inspired-page today-compact-page today-health-dashboard mode-${lifecycleMode}`}>
