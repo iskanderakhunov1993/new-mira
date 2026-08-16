@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildLifecycleTodayCards } from "./lifecycle-today";
+import type { DomainEntry } from "./types";
 import type { TodayCard } from "./today-cards";
 
 const cycleCards: TodayCard[] = [
@@ -25,6 +26,33 @@ test("perimenopause shows a cautious repeated observation", () => {
 
 test("planning keeps a cycle orientation but replaces generic reading", () => {
   const cards = buildLifecycleTodayCards({ mode: "trying_to_conceive", entries: [], today: "2026-08-13", cycleCards });
-  assert.equal(cards[0].kind, "cycle");
-  assert.match(cards.at(-1)?.title ?? "", /ЛГ-тесты/);
+  assert.match(cards[0].title, /ЛГ-тесты/);
+  assert.equal(cards[1].kind, "cycle");
+  assert.equal(cards[1].title, "Месячные");
+});
+
+test("adolescent shows a mode reading card before cycle content", () => {
+  const cards = buildLifecycleTodayCards({ mode: "adolescent", entries: [], today: "2026-08-13", cycleCards });
+  assert.match(cards[0].title, /нормально в первые годы/);
+  assert.equal(cards[1].kind, "cycle");
+});
+
+test("adolescent with a pms program shows the pms observation first", () => {
+  const pmsEntries: DomainEntry[] = [
+    { date: "2026-06-01", period: "medium", periodStarted: true },
+    { date: "2026-06-29", period: "medium", periodStarted: true },
+    { date: "2026-07-27", period: "medium", periodStarted: true },
+    { date: "2026-06-03", symptoms: ["Усталость"] },
+    { date: "2026-07-01", symptoms: ["Усталость"] },
+    { date: "2026-06-16", symptoms: ["Раздражительность"], symptomIntensity: { Раздражительность: 2 } },
+    { date: "2026-06-18", symptoms: ["Раздражительность"], symptomIntensity: { Раздражительность: 2 } },
+    { date: "2026-07-14", symptoms: ["Раздражительность"], symptomIntensity: { Раздражительность: 2 } },
+    { date: "2026-07-16", symptoms: ["Раздражительность"], symptomIntensity: { Раздражительность: 2 } },
+    { date: "2026-07-14", symptoms: ["Вздутие"], symptomIntensity: { Вздутие: 2 } },
+    { date: "2026-07-16", symptoms: ["Вздутие"], symptomIntensity: { Вздутие: 2 } },
+  ];
+  const cards = buildLifecycleTodayCards({ mode: "adolescent", carePrograms: ["pms"], entries: pmsEntries, today: "2026-08-01", cycleCards });
+  assert.equal(cards[0].kind, "observation");
+  assert.match(cards[0].title, /Раздражительность/);
+  assert.match(cards[1].title, /нормально в первые годы/);
 });

@@ -80,13 +80,14 @@ function pmsCard(entries: DomainEntry[], today: string): TodayCard | undefined {
 }
 
 export function buildLifecycleTodayCards(input: LifecycleTodayInput): TodayCard[] {
+  if (input.mode === "adolescent" || input.mode === "trying_to_conceive") {
+    const pms = input.mode === "adolescent" && input.carePrograms?.includes("pms") ? pmsCard(input.entries, input.today) : undefined;
+    const cycle = input.cycleCards.filter((card) => card.kind !== "article").slice(0, 2);
+    return [...(pms ? [pms] : []), readingCards[input.mode]!, ...cycle];
+  }
   if (input.mode === "cycle") {
     const pms = input.carePrograms?.includes("pms") ? pmsCard(input.entries, input.today) : undefined;
     return [...(pms ? [pms] : []), ...input.cycleCards];
-  }
-  if (input.mode === "adolescent" || input.mode === "trying_to_conceive") {
-    const cycle = input.cycleCards.filter((card) => card.kind !== "article").slice(0, 3);
-    return [...cycle, readingCards[input.mode]!];
   }
   const observation = observationCard(input.mode, input.entries, input.today);
   const menopause = input.mode === "perimenopause" || input.mode === "menopause_postmenopause" ? menopauseCard(input.entries, input.today) : undefined;

@@ -60,8 +60,8 @@ export function getReportModeConfig(mode: LifecycleMode): ReportModeConfig {
   return {
     summaryTitle: mode === "trying_to_conceive" ? "Сводка для планирования" : "Сводка цикла и самочувствия",
     intro: "Соберите факты о цикле, симптомах и лекарствах для разговора со специалистом.",
-    visibleKeys: reportKeys,
-    defaultSelected: reportKeys.filter((key) => key !== "notes" && key !== "intimacy"),
+    visibleKeys: reportKeys.filter((key) => key !== "menopause"),
+    defaultSelected: reportKeys.filter((key) => key !== "menopause" && key !== "notes" && key !== "intimacy"),
     labels: {},
   };
 }
