@@ -2,14 +2,14 @@
 
 import { Dispatch, SetStateAction, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Droplet, FileText, GlassWater, Minus, MoonStar, Pill, Plus, Save, Scale, Search, Smile, Thermometer, X } from "lucide-react";
+import { BarChart3, Baby, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Droplet, FileText, GlassWater, HeartPulse, Minus, MoonStar, Pill, Plus, Save, Scale, Search, Smile, Thermometer, X } from "lucide-react";
 import { AppTabBar } from "@/components/AppTabBar";
 import { CycleEntry, getProfile, MiraProfile, saveEntry, saveProfile } from "@/lib/demo-session";
 import { MEDICATION_EFFECT_LABELS, MEDICATION_REASON_LABELS, type MedicationEffect, type MedicationIntake, type MedicationReason } from "@/lib/domain/medication";
 import { symptomGroups, SymptomIcon } from "@/lib/symptom-catalog";
 import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 
-type Section = "period" | "symptoms" | "mood" | "sleep" | "notes" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "menopause";
+type Section = "period" | "symptoms" | "mood" | "sleep" | "notes" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "menopause" | "pregnancy" | "postpartum";
 
 const contextGroupIds = new Set(["intimacy", "lifestyle", "contraception", "tests"]);
 const contextOptions = new Set(symptomGroups.filter((group) => contextGroupIds.has(group.id)).flatMap((group) => group.options));
@@ -100,6 +100,13 @@ function DiaryContent() {
   const [waterMl, setWaterMl] = useState(0);
   const [weightKg, setWeightKg] = useState<number | "">("");
   const [basalTemperature, setBasalTemperature] = useState<number | "">("");
+  const [gestationalWeek, setGestationalWeek] = useState<number | "">("");
+  const [systolicPressure, setSystolicPressure] = useState<number | "">("");
+  const [diastolicPressure, setDiastolicPressure] = useState<number | "">("");
+  const [appointmentPlanned, setAppointmentPlanned] = useState(false);
+  const [weeksSinceBirth, setWeeksSinceBirth] = useState<number | "">("");
+  const [feeding, setFeeding] = useState<"breastfeeding" | "pumping" | "mixed" | "formula">();
+  const [recovery, setRecovery] = useState<"comfortable" | "some_discomfort" | "difficult">();
   const [openChart, setOpenChart] = useState<MeasurementKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [query, setQuery] = useState("");
@@ -132,12 +139,16 @@ function DiaryContent() {
       setHotFlashCount(menopause?.hotFlashCount ?? ""); setHotFlashSeverity(menopause?.hotFlashSeverity); setHotFlashTriggers(menopause?.hotFlashTriggers ?? []); setNightSweat(Boolean(menopause?.nightSweat));
       setSleepQuality(menopause?.sleepQuality); setMoodScore(menopause?.moodScore); setBrainFog(Boolean(menopause?.brainFog)); setTherapyTaken(Boolean(menopause?.therapyTaken));
       setWaterMl(entry?.waterMl ?? 0); setWeightKg(entry?.weightKg ?? currentProfile?.weightKg ?? ""); setBasalTemperature(entry?.basalTemperature ?? ""); setOpenChart(null);
+      const pregnancy = entry?.lifecycleData?.pregnancy;
+      setGestationalWeek(pregnancy?.gestationalWeek ?? ""); setSystolicPressure(pregnancy?.systolicPressure ?? ""); setDiastolicPressure(pregnancy?.diastolicPressure ?? ""); setAppointmentPlanned(Boolean(pregnancy?.appointmentPlanned));
+      const postpartum = entry?.lifecycleData?.postpartum;
+      setWeeksSinceBirth(postpartum?.weeksSinceBirth ?? ""); setFeeding(postpartum?.feeding); setRecovery(postpartum?.recovery);
     }).catch(() => setProfile(null));
     return () => { cancelled = true; };
   }, [date]);
 
   useEffect(() => {
-    if (!requested || requested === "symptoms" || !["period", "mood", "sleep", "notes", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "contraception", "tests", "feeding", "measurements", "menopause"].includes(requested)) return;
+    if (!requested || requested === "symptoms" || !["period", "mood", "sleep", "notes", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "contraception", "tests", "feeding", "measurements", "menopause", "pregnancy", "postpartum"].includes(requested)) return;
     const timer = window.setTimeout(() => document.getElementById(`diary-${requested}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     return () => window.clearTimeout(timer);
   }, [requested]);
@@ -207,8 +218,23 @@ function DiaryContent() {
       ...(brainFog ? { brainFog } : {}),
       ...(therapyTaken ? { therapyTaken } : {}),
     };
-    const lifecycleData = Object.keys(menopauseData).length ? { menopause: menopauseData } : undefined;
-    let updated = await saveEntry({ date, period, periodClots: period ? periodClots || undefined : undefined, periodLeak: period ? periodLeak || undefined : undefined, periodNightChange: period ? periodNightChange || undefined : undefined, periodHourlyChange: period ? periodHourlyChange || undefined : undefined, pain: pain || undefined, painLocations: pain && painLocations.length ? painLocations : undefined, painTypes: pain && painTypes.length ? painTypes : undefined, painImpact: pain ? painImpact : undefined, symptoms: generalSymptoms, symptomIntensity: Object.keys(symptomIntensity).length ? symptomIntensity : undefined, medicationIntakes: medicationIntakes.length ? medicationIntakes : undefined, activityTypes, contraceptionMethod: pick({ "Таблетки": "pill", "Кольцо": "ring", "Пластырь": "patch", "ВМС": "iud", "Имплант": "implant", "Инъекция": "injection", "Презерватив": "condom", "Другой метод": "other" }) ?? null, contraceptionStatus: pick({ "Принято вовремя": "on_time", "Пропуск": "missed", "Смена метода": "changed", "Отмена": "stopped" }) ?? null, pregnancyTest: pick({ "Тест на беременность: отрицательный": "negative", "Тест на беременность: положительный": "positive" }) ?? null, ovulationTest: pick({ "Тест на овуляцию: отрицательный": "negative", "Тест на овуляцию: положительный": "positive" }) ?? null, sexualActivity: pick({ "Секса не было": "none", "Секс с защитой": "protected", "Секс без защиты": "unprotected" }) ?? null, sexualComfort: pick({ "Комфортно": "comfortable", "Сухость": "dryness", "Боль во время секса": "pain", "Кровь после секса": "bleeding" }) ?? null, mood, sleepHours, waterMl: waterMl || undefined, weightKg: numericWeight, basalTemperature: basalTemperature === "" ? undefined : basalTemperature, notes: notes.trim() || undefined, lifecycleData }, { replace: true });
+    const pregnancyData = {
+      ...(gestationalWeek !== "" ? { gestationalWeek } : {}),
+      ...(systolicPressure !== "" && diastolicPressure !== "" ? { systolicPressure, diastolicPressure } : {}),
+      ...(appointmentPlanned ? { appointmentPlanned } : {}),
+    };
+    const postpartumData = {
+      ...(weeksSinceBirth !== "" ? { weeksSinceBirth } : {}),
+      ...(feeding !== undefined ? { feeding } : {}),
+      ...(recovery !== undefined ? { recovery } : {}),
+    };
+    const lifecycleData = {
+      ...(Object.keys(menopauseData).length ? { menopause: menopauseData } : {}),
+      ...(Object.keys(pregnancyData).length ? { pregnancy: pregnancyData } : {}),
+      ...(Object.keys(postpartumData).length ? { postpartum: postpartumData } : {}),
+    };
+    const lifecycleDataToSend = Object.keys(lifecycleData).length ? lifecycleData : undefined;
+    let updated = await saveEntry({ date, period, periodClots: period ? periodClots || undefined : undefined, periodLeak: period ? periodLeak || undefined : undefined, periodNightChange: period ? periodNightChange || undefined : undefined, periodHourlyChange: period ? periodHourlyChange || undefined : undefined, pain: pain || undefined, painLocations: pain && painLocations.length ? painLocations : undefined, painTypes: pain && painTypes.length ? painTypes : undefined, painImpact: pain ? painImpact : undefined, symptoms: generalSymptoms, symptomIntensity: Object.keys(symptomIntensity).length ? symptomIntensity : undefined, medicationIntakes: medicationIntakes.length ? medicationIntakes : undefined, activityTypes, contraceptionMethod: pick({ "Таблетки": "pill", "Кольцо": "ring", "Пластырь": "patch", "ВМС": "iud", "Имплант": "implant", "Инъекция": "injection", "Презерватив": "condom", "Другой метод": "other" }) ?? null, contraceptionStatus: pick({ "Принято вовремя": "on_time", "Пропуск": "missed", "Смена метода": "changed", "Отмена": "stopped" }) ?? null, pregnancyTest: pick({ "Тест на беременность: отрицательный": "negative", "Тест на беременность: положительный": "positive" }) ?? null, ovulationTest: pick({ "Тест на овуляцию: отрицательный": "negative", "Тест на овуляцию: положительный": "positive" }) ?? null, sexualActivity: pick({ "Секса не было": "none", "Секс с защитой": "protected", "Секс без защиты": "unprotected" }) ?? null, sexualComfort: pick({ "Комфортно": "comfortable", "Сухость": "dryness", "Боль во время секса": "pain", "Кровь после секса": "bleeding" }) ?? null, mood, sleepHours, waterMl: waterMl || undefined, weightKg: numericWeight, basalTemperature: basalTemperature === "" ? undefined : basalTemperature, notes: notes.trim() || undefined, lifecycleData: lifecycleDataToSend }, { replace: true });
     if (numericWeight) updated = await saveProfile({ weightKg: numericWeight });
     setProfile(updated);
     setSaved(true); window.setTimeout(() => setSaved(false), 2400);
@@ -280,6 +306,21 @@ function DiaryContent() {
           </div>
           <h3>Качество сна</h3><div className="p0-choice-row">{[1, 2, 3].map((level) => <button className={sleepQuality === level ? "selected" : ""} type="button" onClick={() => setSleepQuality(level as 1 | 2 | 3)} key={level}>{level === 1 ? "Плохой" : level === 2 ? "Средний" : "Хороший"}</button>)}</div>
           <h3>Настроение</h3><div className="p0-choice-row">{[1, 2, 3, 4, 5].map((score) => <button className={moodScore === score ? "selected" : ""} type="button" aria-label={`Настроение ${score} из 5`} onClick={() => setMoodScore(score as 1 | 2 | 3 | 4 | 5)} key={score}>{score}</button>)}</div>
+        </section>}
+        {allows("pregnancy") && <section className="state-card state-pregnancy" id="diary-pregnancy">
+          <div className="state-card-title"><span><HeartPulse /></span><div><h2>Беременность</h2><p>Факты, которые полезно обсудить на приёме</p></div></div>
+          <div className="state-slider-heading"><h3>Срок беременности</h3><strong>{gestationalWeek === "" ? "—" : `${gestationalWeek} нед.`}</strong></div>
+          <div className="compact-sleep"><button type="button" aria-label="Уменьшить срок" onClick={() => setGestationalWeek(Math.max(1, (gestationalWeek === "" ? 1 : gestationalWeek) - 1))}>−</button><strong>{gestationalWeek === "" ? "—" : gestationalWeek}</strong><button type="button" aria-label="Увеличить срок" onClick={() => setGestationalWeek(Math.min(45, (gestationalWeek === "" ? 1 : gestationalWeek) + 1))}>+</button></div>
+          <div className="state-slider-heading"><h3>Давление</h3></div>
+          <div className="pressure-fields"><label><span>Систолическое</span><input inputMode="numeric" type="number" min="60" max="240" value={systolicPressure} placeholder="120" onChange={(event) => setSystolicPressure(event.target.value === "" ? "" : Number(event.target.value))} /></label><span className="pressure-separator">/</span><label><span>Диастолическое</span><input inputMode="numeric" type="number" min="40" max="160" value={diastolicPressure} placeholder="80" onChange={(event) => setDiastolicPressure(event.target.value === "" ? "" : Number(event.target.value))} /></label></div>
+          <div className="p0-toggle-grid"><button className={appointmentPlanned ? "selected" : ""} type="button" onClick={() => setAppointmentPlanned((value) => !value)}><Check />Визит к врачу запланирован</button></div>
+        </section>}
+        {allows("postpartum") && <section className="state-card state-postpartum" id="diary-postpartum">
+          <div className="state-card-title"><span><Baby /></span><div><h2>После родов</h2><p>Восстановление и способ кормления</p></div></div>
+          <div className="state-slider-heading"><h3>Недель после родов</h3><strong>{weeksSinceBirth === "" ? "—" : `${weeksSinceBirth} нед.`}</strong></div>
+          <div className="compact-sleep"><button type="button" aria-label="Уменьшить количество недель" onClick={() => setWeeksSinceBirth(Math.max(0, (weeksSinceBirth === "" ? 0 : weeksSinceBirth) - 1))}>−</button><strong>{weeksSinceBirth === "" ? "—" : weeksSinceBirth}</strong><button type="button" aria-label="Увеличить количество недель" onClick={() => setWeeksSinceBirth(Math.min(52, (weeksSinceBirth === "" ? 0 : weeksSinceBirth) + 1))}>+</button></div>
+          <h3>Способ кормления</h3><div className="p0-choice-row">{[["breastfeeding", "Грудное"], ["pumping", "Сцеживание"], ["mixed", "Смешанное"], ["formula", "Смесь"]].map(([value, label]) => <button className={feeding === value ? "selected" : ""} type="button" onClick={() => setFeeding(value as "breastfeeding" | "pumping" | "mixed" | "formula")} key={value}>{label}</button>)}</div>
+          <h3>Восстановление</h3><div className="p0-choice-row">{[["comfortable", "Комфортно"], ["some_discomfort", "Есть трудности"], ["difficult", "Тяжело"]].map(([value, label]) => <button className={recovery === value ? "selected" : ""} type="button" onClick={() => setRecovery(value as "comfortable" | "some_discomfort" | "difficult")} key={value}>{label}</button>)}</div>
         </section>}
         {allows("mood") && (matches("настроение") || matches("тяжело") || matches("спокойно") || matches("хорошо")) && <section className="state-card state-mood" id="diary-mood"><div className="state-card-title"><span><Smile /></span><div><h2>Настроение</h2><p>Как вы ощущали себя большую часть дня?</p></div></div><div className="state-chips mood-chips">{moodOptions.map((item) => <button className={mood === item.value ? "selected" : ""} type="button" onClick={() => setMood(item.value)} key={item.value}><i><SymptomIcon label={item.label} /></i>{item.label}</button>)}</div></section>}
         {[...primarySymptomGroups, ...(showAdditionalSections ? additionalSymptomGroups : [])].map((group) => { const Icon = group.icon; const options = normalizedQuery && matches(group.title) ? modeSymptomGroups.find((item) => item.id === group.id)!.options : group.options; const selectedInGroup = group.options.filter((item) => symptoms.includes(item) && !emptyGroupOptions.includes(item)); return <section className={`state-card state-group ${group.tone}`} id={group.id === "symptoms" ? "diary-symptoms" : `diary-${group.id}`} key={group.id}><div className="state-card-title"><span><Icon /></span><div><h2>{group.title}</h2><p>{group.description}</p></div></div><div className="state-chips grouped-chips">{options.map((item) => <button className={symptoms.includes(item) ? "selected" : ""} type="button" onClick={() => toggleSymptom(item)} key={item}><i><SymptomIcon label={item} /></i>{item}</button>)}</div>{intensityGroupIds.has(group.id) && selectedInGroup.length > 0 && <div className="symptom-intensity-list"><h3>Интенсивность <small>необязательно</small></h3>{selectedInGroup.map((item) => <div key={item}><span>{item}</span><div>{([1, 2, 3] as const).map((level) => <button className={symptomIntensity[item] === level ? "selected" : ""} type="button" aria-label={`${item}: ${level === 1 ? "слабо" : level === 2 ? "средне" : "сильно"}`} onClick={() => setIntensity(item, level)} key={level}>{level === 1 ? "Слабо" : level === 2 ? "Средне" : "Сильно"}</button>)}</div></div>)}</div>}</section>; })}

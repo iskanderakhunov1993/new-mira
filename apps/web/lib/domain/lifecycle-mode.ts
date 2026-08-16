@@ -79,7 +79,7 @@ export function journeyIsAvailableForBase(baseKind: LifecycleBaseStage, journeyK
   return true;
 }
 
-export type LifecycleDiarySection = "period" | "symptoms" | "mood" | "sleep" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "menopause" | "notes";
+export type LifecycleDiarySection = "period" | "symptoms" | "mood" | "sleep" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "menopause" | "pregnancy" | "postpartum" | "notes";
 export type LifecycleQuickActionIcon = "period" | "symptoms" | "concern" | "tests" | "temperature" | "medication" | "mood" | "sleep" | "feeding";
 export type LifecycleQuickAction = { id: string; label: string; href: string; icon: LifecycleQuickActionIcon };
 
@@ -141,7 +141,7 @@ export const lifecycleModeDefinitions: Record<LifecycleMode, LifecycleModeDefini
   pregnancy: {
     label: "Беременность", shortLabel: "Беременность", description: "Самочувствие, лекарства и подготовка вопросов врачу без прогноза месячных.",
     todayTitle: "Беременность и самочувствие", todayDescription: "Фиксируйте только то, что помогает вам и врачу видеть картину.",
-    diarySections: ["symptoms", "mood", "sleep", "digestion", "discharge", "medication", "lifestyle", "measurements", "notes"],
+    diarySections: ["symptoms", "mood", "sleep", "digestion", "discharge", "medication", "lifestyle", "measurements", "pregnancy", "notes"],
     quickActions: [
       { id: "wellbeing", label: "Самочувствие", href: "/diary?section=symptoms", icon: "symptoms" },
       { id: "medication", label: "Лекарства", href: "/diary?section=medication", icon: "medication" },
@@ -153,7 +153,7 @@ export const lifecycleModeDefinitions: Record<LifecycleMode, LifecycleModeDefini
   postpartum: {
     label: "После родов", shortLabel: "После родов", description: "Восстановление, сон, настроение и постепенное возвращение к привычному ритму.",
     todayTitle: "Ваше восстановление", todayDescription: "Берегите ресурс: отмечайте самочувствие, сон и то, что хотите обсудить с врачом.",
-    diarySections: ["period", "symptoms", "mood", "sleep", "digestion", "medication", "lifestyle", "feeding", "measurements", "notes"],
+    diarySections: ["period", "symptoms", "mood", "sleep", "digestion", "medication", "lifestyle", "feeding", "measurements", "postpartum", "notes"],
     quickActions: [
       { id: "recovery", label: "Восстановление", href: "/diary?section=symptoms", icon: "symptoms" },
       { id: "mood", label: "Настроение", href: "/diary?section=mood", icon: "mood" },

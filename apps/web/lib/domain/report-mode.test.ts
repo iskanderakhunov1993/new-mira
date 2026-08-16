@@ -24,3 +24,24 @@ test("private report sections stay disabled in every mode", () => {
     assert.equal(selection.intimacy, false);
   }
 });
+
+test("pregnancy report defaults to the structured pregnancy section", () => {
+  const config = getReportModeConfig("pregnancy");
+  assert.equal(config.visibleKeys.includes("pregnancy"), true);
+  assert.equal(config.defaultSelected.includes("pregnancy"), true);
+  assert.equal(config.visibleKeys.includes("periods"), false);
+});
+
+test("postpartum report defaults to the structured postpartum section", () => {
+  const config = getReportModeConfig("postpartum");
+  assert.equal(config.visibleKeys.includes("postpartum"), true);
+  assert.equal(config.defaultSelected.includes("postpartum"), true);
+  assert.equal(config.visibleKeys.includes("periods"), false);
+});
+
+test("temperature report is offered for cycle and ttc but not adolescent", () => {
+  assert.equal(getReportModeConfig("cycle").visibleKeys.includes("temperature"), true);
+  assert.equal(getReportModeConfig("trying_to_conceive").visibleKeys.includes("temperature"), true);
+  assert.equal(getReportModeConfig("adolescent").visibleKeys.includes("temperature"), false);
+  assert.equal(getReportModeConfig("menopause_postmenopause").visibleKeys.includes("temperature"), false);
+});

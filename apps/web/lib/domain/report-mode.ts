@@ -1,6 +1,6 @@
 import type { LifecycleMode } from "./lifecycle-mode";
 
-export const reportKeys = ["periods", "pain", "symptoms", "medications", "context", "assessments", "mood", "sleep", "patterns", "comparison", "questions", "notes", "intimacy", "menopause"] as const;
+export const reportKeys = ["periods", "pain", "symptoms", "medications", "context", "assessments", "mood", "sleep", "patterns", "comparison", "questions", "notes", "intimacy", "menopause", "temperature", "pregnancy", "postpartum"] as const;
 export type ReportKey = (typeof reportKeys)[number];
 
 export type ReportModeConfig = {
@@ -43,25 +43,25 @@ export function getReportModeConfig(mode: LifecycleMode): ReportModeConfig {
 
   if (mode === "pregnancy") return {
     summaryTitle: "Сводка самочувствия во время беременности",
-    intro: "Соберите симптомы, сон, лекарства и подготовленные вопросы для планового разговора со специалистом.",
-    visibleKeys: commonKeys,
-    defaultSelected: commonDefaults,
+    intro: "Соберите симптомы, сон, лекарства, срок и подготовленные вопросы для планового разговора со специалистом.",
+    visibleKeys: ["pregnancy", ...commonKeys],
+    defaultSelected: ["pregnancy", ...commonDefaults],
     labels: { patterns: { label: "Динамика самочувствия", hint: "Фактические отметки по неделям" } },
   };
 
   if (mode === "postpartum") return {
     summaryTitle: "Сводка послеродового восстановления",
-    intro: "Соберите самочувствие, сон, настроение, лекарства и вопросы о восстановлении.",
-    visibleKeys: commonKeys,
-    defaultSelected: commonDefaults,
+    intro: "Соберите самочувствие, сон, настроение, кормление, восстановление и лекарства.",
+    visibleKeys: ["postpartum", ...commonKeys],
+    defaultSelected: ["postpartum", ...commonDefaults],
     labels: { patterns: { label: "Динамика восстановления", hint: "Фактические отметки по неделям" } },
   };
 
   return {
     summaryTitle: mode === "trying_to_conceive" ? "Сводка для планирования" : "Сводка цикла и самочувствия",
     intro: "Соберите факты о цикле, симптомах и лекарствах для разговора со специалистом.",
-    visibleKeys: reportKeys.filter((key) => key !== "menopause"),
-    defaultSelected: reportKeys.filter((key) => key !== "menopause" && key !== "notes" && key !== "intimacy"),
+    visibleKeys: reportKeys.filter((key) => key !== "menopause" && (key !== "temperature" || mode === "cycle" || mode === "trying_to_conceive")),
+    defaultSelected: reportKeys.filter((key) => key !== "menopause" && key !== "notes" && key !== "intimacy" && (key !== "temperature" || mode === "cycle" || mode === "trying_to_conceive")),
     labels: {},
   };
 }
