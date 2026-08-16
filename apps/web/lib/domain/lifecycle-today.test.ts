@@ -56,3 +56,26 @@ test("adolescent with a pms program shows the pms observation first", () => {
   assert.match(cards[0].title, /Раздражительность/);
   assert.match(cards[1].title, /нормально в первые годы/);
 });
+
+test("pregnancy Today shows the latest gestational week and pressure", () => {
+  const cards = buildLifecycleTodayCards({ mode: "pregnancy", today: "2026-08-13", cycleCards, entries: [
+    { date: "2026-08-12", lifecycleData: { pregnancy: { gestationalWeek: 24, systolicPressure: 118, diastolicPressure: 76 } } },
+  ] });
+  assert.match(cards[0].title, /24/);
+  assert.match(cards[0].description, /118\/76/);
+  assert.equal(cards[0].href, "/diary?section=pregnancy");
+});
+
+test("pregnancy Today falls back to reading when no facts are entered", () => {
+  const cards = buildLifecycleTodayCards({ mode: "pregnancy", entries: [], today: "2026-08-13", cycleCards });
+  assert.match(cards[0].title, /приёму/);
+});
+
+test("postpartum Today shows weeks since birth and feeding", () => {
+  const cards = buildLifecycleTodayCards({ mode: "postpartum", today: "2026-08-13", cycleCards, entries: [
+    { date: "2026-08-12", lifecycleData: { postpartum: { weeksSinceBirth: 6, feeding: "breastfeeding" } } },
+  ] });
+  assert.match(cards[0].title, /6/);
+  assert.match(cards[0].description, /грудное/);
+  assert.equal(cards[0].href, "/diary?section=postpartum");
+});

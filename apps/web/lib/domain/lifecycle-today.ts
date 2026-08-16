@@ -79,6 +79,27 @@ function pmsCard(entries: DomainEntry[], today: string): TodayCard | undefined {
   };
 }
 
+function structuredStageCard(mode: LifecycleMode, entries: DomainEntry[], today: string): TodayCard | undefined {
+  const recent = recentEntries(entries, today, 28);
+  const latest = recent.slice().sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  if (mode === "pregnancy") {
+    const week = latest?.lifecycleData?.pregnancy?.gestationalWeek;
+    const pressure = latest?.lifecycleData?.pregnancy?.systolicPressure;
+    const diastolic = latest?.lifecycleData?.pregnancy?.diastolicPressure;
+    if (week === undefined && pressure === undefined) return undefined;
+    const title = week !== undefined ? `Срок — ${week} ${pluralDays(week)}` : "Срок ещё не указан";
+    const description = pressure !== undefined && diastolic !== undefined ? `${week !== undefined ? `Неделя ${week}. ` : ""}Давление: ${pressure}/${diastolic} мм рт. ст. Это факты из вашего дневника.` : `Отмечайте срок и давление в дневнике, чтобы видеть их здесь.`;
+    return { kind: "observation", eyebrow: "Беременность", title, description, href: "/diary?section=pregnancy", tone: "pink" };
+  }
+  const weeks = latest?.lifecycleData?.postpartum?.weeksSinceBirth;
+  const feeding = latest?.lifecycleData?.postpartum?.feeding;
+  if (weeks === undefined && feeding === undefined) return undefined;
+  const title = weeks !== undefined ? `${weeks} ${pluralDays(weeks)} после родов` : "После родов";
+  const feedingLabel = feeding ? { breastfeeding: "грудное", pumping: "сцеживание", mixed: "смешанное", formula: "смесь" }[feeding] : undefined;
+  const description = feeding !== undefined ? `${weeks !== undefined ? `Неделя ${weeks}. ` : ""}Кормление: ${feedingLabel ?? "не указано"}. Восстановление идёт в вашем темпе.` : "Отмечайте восстановление и кормление в дневнике, чтобы видеть их здесь.";
+  return { kind: "observation", eyebrow: "После родов", title, description, href: "/diary?section=postpartum", tone: "pink" };
+}
+
 export function buildLifecycleTodayCards(input: LifecycleTodayInput): TodayCard[] {
   if (input.mode === "adolescent" || input.mode === "trying_to_conceive") {
     const pms = input.mode === "adolescent" && input.carePrograms?.includes("pms") ? pmsCard(input.entries, input.today) : undefined;
@@ -90,6 +111,7 @@ export function buildLifecycleTodayCards(input: LifecycleTodayInput): TodayCard[
     return [...(pms ? [pms] : []), ...input.cycleCards];
   }
   const observation = observationCard(input.mode, input.entries, input.today);
+  const structured = input.mode === "pregnancy" || input.mode === "postpartum" ? structuredStageCard(input.mode, input.entries, input.today) : undefined;
   const menopause = input.mode === "perimenopause" || input.mode === "menopause_postmenopause" ? menopauseCard(input.entries, input.today) : undefined;
-  return [...(menopause ? [menopause] : []), ...(observation ? [observation] : []), readingCards[input.mode]!];
+  return [...(menopause ? [menopause] : []), ...(structured ? [structured] : []), ...(observation ? [observation] : []), readingCards[input.mode]!];
 }
