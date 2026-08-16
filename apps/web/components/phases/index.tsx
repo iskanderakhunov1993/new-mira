@@ -1,6 +1,9 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CycleQuickLog, FertilityQuickLog, PregnancyQuickLog, MenopauseQuickLog } from "@/components/quick-logs";
+import { CyclePhaseChart, BasalTemperatureChart, PregnancyProgressChart, HotFlashesChart, SleepQualityChart, SymptomHeatmap } from "@/components/charts";
+import { AlertsContainer, generatePhaseAlerts } from "@/components/alerts";
 
 // FIRST_CYCLES Dashboard
 export function FirstCyclesDashboard() {
@@ -215,9 +218,15 @@ export function ActiveCycleDashboard() {
         </CardContent>
       </Card>
 
-      <button className="w-full py-3 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-lg font-medium hover:shadow-lg transition-shadow">
-        📝 Добавить запись сегодня
-      </button>
+      {/* Quick Log */}
+      <CycleQuickLog />
+
+      {/* Charts */}
+      <CyclePhaseChart />
+      <SymptomHeatmap symptoms={["Головная боль", "Вздутие", "Перепады настроения"]} />
+
+      {/* Alerts */}
+      <AlertsContainer alerts={generatePhaseAlerts("ACTIVE_CYCLE")} />
     </div>
   );
 }
@@ -332,9 +341,15 @@ export function PregnancyPrep() {
         </div>
       </div>
 
-      <button className="w-full py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg font-medium hover:shadow-lg transition-shadow">
-        📊 Обновить показатели фертильности
-      </button>
+      {/* Quick Log */}
+      <FertilityQuickLog />
+
+      {/* Charts */}
+      <BasalTemperatureChart />
+      <SymptomHeatmap symptoms={["Боль при овуляции", "Повышение либидо"]} />
+
+      {/* Alerts */}
+      <AlertsContainer alerts={generatePhaseAlerts("PRE_PREGNANCY")} />
     </div>
   );
 }
@@ -443,9 +458,15 @@ export function Pregnancy() {
         </div>
       </div>
 
-      <button className="w-full py-3 bg-gradient-to-r from-pink-500 to-rose-600 text-white rounded-lg font-medium hover:shadow-lg transition-shadow">
-        📝 Записать данные беременности
-      </button>
+      {/* Quick Log */}
+      <PregnancyQuickLog />
+
+      {/* Charts */}
+      <PregnancyProgressChart weekOfPregnancy={7} />
+      <SymptomHeatmap symptoms={["Тошнота", "Усталость", "Боль в спине"]} />
+
+      {/* Alerts */}
+      <AlertsContainer alerts={generatePhaseAlerts("PREGNANCY")} />
     </div>
   );
 }
@@ -582,9 +603,15 @@ export function Perimenopause() {
         </div>
       </div>
 
-      <button className="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-lg font-medium hover:shadow-lg transition-shadow">
-        📊 Записать симптомы менопаузы
-      </button>
+      {/* Quick Log */}
+      <MenopauseQuickLog />
+
+      {/* Charts */}
+      <HotFlashesChart />
+      <SleepQualityChart />
+
+      {/* Alerts */}
+      <AlertsContainer alerts={generatePhaseAlerts("PERIMENOPAUSE")} />
     </div>
   );
 }
@@ -719,9 +746,14 @@ export function PostMenopauseDashboard() {
         </div>
       </div>
 
-      <button className="w-full py-3 bg-gradient-to-r from-purple-500 to-violet-600 text-white rounded-lg font-medium hover:shadow-lg transition-shadow">
-        📊 Обновить показатели здоровья
-      </button>
+      {/* Quick Log */}
+      <MenopauseQuickLog />
+
+      {/* Charts */}
+      <SleepQualityChart />
+
+      {/* Alerts */}
+      <AlertsContainer alerts={generatePhaseAlerts("POST_MENOPAUSE")} />
     </div>
   );
 }

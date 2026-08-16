@@ -58,6 +58,11 @@ model Profile {
   insightInteractions InsightInteraction[]
   healthStages       HealthStage[]
   phaseHistory       PhaseHistory[]
+  cycleLogs          CycleLog[] @relation("cycleLogs")
+  fertilityLogs      FertilityLog[] @relation("fertilityLogs")
+  pregnancyLogs      PregnancyLog[] @relation("pregnancyLogs")
+  menopauseLogs      MenopauseLog[] @relation("menopauseLogs")
+  healthAlerts       HealthAlert[] @relation("healthAlerts")
 
   @@map("profiles")
 }
@@ -235,4 +240,111 @@ model PublicProductEvent {
 
   @@index([name, createdAt])
   @@map("public_product_events")
+}
+
+// STAGE 2B: Phase-Specific Logging Tables
+
+model CycleLog {
+  id              String   @id @default(cuid())
+  profileId       String   @map("profile_id") @db.Uuid
+  profile         Profile  @relation("cycleLogs", fields: [profileId], references: [id], onDelete: Cascade)
+  date            DateTime @db.Date
+  cycleDay        Int?     @map("cycle_day")
+  phase           String?  // "menstruation", "follicular", "ovulation", "luteal"
+  symptoms        String[] @default([])
+  symptomIntensity Json?   @map("symptom_intensity") // {"headache": 3, "bloating": 2}
+  contraception   String?  // contraceptive method
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([profileId, date])
+  @@index([profileId, date])
+  @@map("cycle_logs")
+}
+
+model FertilityLog {
+  id                   String   @id @default(cuid())
+  profileId            String   @map("profile_id") @db.Uuid
+  profile              Profile  @relation("fertilityLogs", fields: [profileId], references: [id], onDelete: Cascade)
+  date                 DateTime @db.Date
+  basalTemperature     Float?   @map("basal_temperature")
+  cervicalMucus        String?  @map("cervical_mucus") // "dry", "sticky", "creamy", "watery"
+  ovulationTestResult  String?  @map("ovulation_test_result") // "negative", "positive"
+  ovulationPain        Boolean? @map("ovulation_pain")
+  libido               String?  // "low", "normal", "high"
+  sexualActivity       Boolean? @map("sexual_activity")
+  vitamins             String[] @default([]) // ["folic_acid", "vitamin_d", "iron"]
+  vitaminsLogged       Boolean  @default(false) @map("vitamins_logged")
+  notes                String?
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@unique([profileId, date])
+  @@index([profileId, date])
+  @@map("fertility_logs")
+}
+
+model PregnancyLog {
+  id              String   @id @default(cuid())
+  profileId       String   @map("profile_id") @db.Uuid
+  profile         Profile  @relation("pregnancyLogs", fields: [profileId], references: [id], onDelete: Cascade)
+  date            DateTime @db.Date
+  weekOfPregnancy Int?     @map("week_of_pregnancy")
+  symptoms        String[] @default([])
+  symptomIntensity Json?   @map("symptom_intensity")
+  appointments    String[] @default([]) // upcoming appointments
+  appointmentDates Json?   @map("appointment_dates")
+  fetalDevelopment String? @map("fetal_development")
+  weight          Float?   // maternal weight
+  bloodPressure   String?  @map("blood_pressure")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([profileId, date])
+  @@index([profileId, date])
+  @@map("pregnancy_logs")
+}
+
+model MenopauseLog {
+  id               String   @id @default(cuid())
+  profileId        String   @map("profile_id") @db.Uuid
+  profile          Profile  @relation("menopauseLogs", fields: [profileId], references: [id], onDelete: Cascade)
+  date             DateTime @db.Date
+  hotFlashes       Int?     @map("hot_flashes") // number of flashes today
+  hotFlashSeverity String?  @map("hot_flash_severity") // "mild", "moderate", "severe"
+  nightSweats      Boolean? @map("night_sweats")
+  sleepHours       Float?   @map("sleep_hours")
+  sleepQuality     String?  @map("sleep_quality") // "poor", "fair", "good", "excellent"
+  symptoms         String[] @default([])
+  symptoms_intensity Json?  @map("symptoms_intensity")
+  moodScore        Int?     @map("mood_score") // 1-10
+  notes            String?
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@unique([profileId, date])
+  @@index([profileId, date])
+  @@map("menopause_logs")
+}
+
+model HealthAlert {
+  id        String   @id @default(cuid())
+  profileId String   @map("profile_id") @db.Uuid
+  profile   Profile  @relation("healthAlerts", fields: [profileId], references: [id], onDelete: Cascade)
+  type      String   // "health_warning", "cycle_alert", "appointment_reminder", "health_check"
+  phase     UserPhase
+  title     String
+  message   String
+  severity  String   @default("info") // "info", "warning", "critical"
+  actionUrl String?  @map("action_url")
+  isRead    Boolean  @default(false) @map("is_read")
+  readAt    DateTime? @map("read_at")
+  dismissedAt DateTime? @map("dismissed_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([profileId, isRead])
+  @@index([profileId, createdAt])
+  @@map("health_alerts")
 }
