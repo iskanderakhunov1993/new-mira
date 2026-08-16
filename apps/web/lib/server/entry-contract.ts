@@ -13,6 +13,26 @@ const medicationIntakeSchema = z.object({
   sideEffects: z.string().trim().max(500).optional(),
 }).strict();
 
+const lifecycleDataSchema = z.object({
+  pregnancy: z.object({
+    gestationalWeek: z.number().int().min(1).max(45).optional(),
+    systolicPressure: z.number().int().min(70).max(220).optional(),
+    diastolicPressure: z.number().int().min(40).max(140).optional(),
+    appointmentPlanned: z.boolean().optional(),
+  }).strict().optional(),
+  postpartum: z.object({
+    weeksSinceBirth: z.number().int().min(0).max(104).optional(),
+    feeding: z.enum(["breastfeeding", "pumping", "mixed", "formula"]).optional(),
+    recovery: z.enum(["comfortable", "some_discomfort", "difficult"]).optional(),
+  }).strict().optional(),
+  menopause: z.object({
+    hotFlashCount: z.number().int().min(0).max(50).optional(),
+    hotFlashSeverity: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    nightSweat: z.boolean().optional(),
+    therapyTaken: z.boolean().optional(),
+  }).strict().optional(),
+}).strict();
+
 export const entryUpdateSchema = z.object({
   period: z.enum(["spotting", "light", "medium", "heavy"]).nullable().optional(),
   periodClots: z.boolean().nullable().optional(),
@@ -30,6 +50,7 @@ export const entryUpdateSchema = z.object({
   symptoms: z.array(z.string().max(80)).max(50).optional(),
   symptomIntensity: z.record(z.string(), z.number().int().min(1).max(3)).nullable().optional(),
   medicationIntakes: z.array(medicationIntakeSchema).max(20).nullable().optional(),
+  lifecycleData: lifecycleDataSchema.nullable().optional(),
   activityTypes: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
   contraceptionMethod: z.enum(["pill", "ring", "patch", "iud", "implant", "injection", "condom", "other"]).nullable().optional(),
   contraceptionStatus: z.enum(["on_time", "missed", "changed", "stopped"]).nullable().optional(),
@@ -62,6 +83,7 @@ type SerializableEntry = {
   symptoms: string[];
   symptomIntensity: unknown;
   medicationIntakes: unknown;
+  lifecycleData: unknown;
   activityTypes: string[];
   contraceptionMethod: string | null;
   contraceptionStatus: string | null;
@@ -95,6 +117,7 @@ export function serializeEntry(entry: SerializableEntry) {
     symptoms: entry.symptoms,
     symptomIntensity: entry.symptomIntensity ?? undefined,
     medicationIntakes: entry.medicationIntakes ?? undefined,
+    lifecycleData: entry.lifecycleData ?? undefined,
     activityTypes: entry.activityTypes,
     contraceptionMethod: entry.contraceptionMethod ?? undefined,
     contraceptionStatus: entry.contraceptionStatus ?? undefined,

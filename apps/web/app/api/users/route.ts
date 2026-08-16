@@ -165,6 +165,7 @@ function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
       symptoms: entry.symptoms,
       symptomIntensity: entry.symptomIntensity ?? undefined,
       medicationIntakes: entry.medicationIntakes ?? undefined,
+      lifecycleData: entry.lifecycleData ?? undefined,
       activityTypes: entry.activityTypes,
       contraceptionMethod: entry.contraceptionMethod ?? undefined,
       contraceptionStatus: entry.contraceptionStatus ?? undefined,

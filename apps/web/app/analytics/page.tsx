@@ -15,10 +15,10 @@ import { buildCycleHistorySummary, CycleRecord, daysBetween, formatCycleDate } f
 import { calculateCycle } from "@/lib/domain/cycle-engine";
 import { buildCycleAttention, buildCyclePeriodStats, buildCycleReliability, type CyclePeriod } from "@/lib/domain/cycle-period-stats";
 import { buildSymptomAnalytics, type SymptomAnalytics } from "@/lib/domain/symptom-analytics";
-import { buildLifecycleObservationAnalytics, type LifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
+import { buildLifecycleModeAnalytics, type LifecycleModeAnalytics } from "@/lib/domain/lifecycle-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import { cn } from "@/lib/utils";
-import { resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
+import { resolveHealthStageMode } from "@/lib/domain/lifecycle-mode";
 import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import styles from "./analytics.module.css";
 
@@ -153,21 +153,16 @@ function SymptomAnalyticsPanel({ analytics }: { analytics: SymptomAnalytics }) {
   </section>;
 }
 
-function ObservationAnalyticsPanel({ analytics, mode }: { analytics: LifecycleObservationAnalytics; mode: LifecycleMode }) {
-  const enoughData = analytics.trackedDays >= 7 && analytics.trackedWeeks >= 3;
-  const content = mode === "pregnancy"
-    ? { title: "Самочувствие во время беременности", empty: "Пока нет отметок для динамики. Начните с самочувствия, сна или лекарств, если это важно вам." }
-    : mode === "postpartum"
-      ? { title: "Восстановление и ресурс", empty: "Пока нет отметок для динамики. Начните с самочувствия, сна, настроения или кормления — только с того, что важно вам." }
-      : mode === "perimenopause"
-        ? { title: "Динамика симптомов", empty: "Пока нет отметок для динамики. Начните с приливов, сна, настроения или другого важного симптома." }
-        : { title: "Динамика самочувствия", empty: "Пока нет отметок для динамики. Начните с приливов, сна, настроения или другого важного симптома." };
+function ObservationAnalyticsPanel({ analytics: lifecycleAnalytics }: { analytics: LifecycleModeAnalytics }) {
+  const { observations: analytics, completeness, facts } = lifecycleAnalytics;
+  const enoughData = completeness.level === "enough_data";
   return <section className={styles.observationSection}>
-    <header className={styles.symptomHeader}><div><small>{enoughData ? "По вашим отметкам" : "Собираем личную картину"}</small><h2>{content.title}</h2><p>Сравниваем только фактически отмеченные дни за последние 6 недель.</p></div><Link href="/diary?section=symptoms">Добавить отметку <ChevronRight /></Link></header>
-    {!analytics.topSymptoms.length ? <div className={styles.symptomEmpty}>{content.empty}</div> : <>
+    <header className={styles.symptomHeader}><div><small>{completeness.label}</small><h2>{lifecycleAnalytics.title}</h2><p>{lifecycleAnalytics.description}</p></div><Link href="/diary?section=symptoms">Добавить отметку <ChevronRight /></Link></header>
+    {facts.length > 0 && <div className={styles.observationSummary}>{facts.map((fact) => <span key={fact.label}><strong>{fact.value}</strong>{fact.label}</span>)}</div>}
+    {!analytics.topSymptoms.length ? <div className={styles.symptomEmpty}>{lifecycleAnalytics.emptyText}</div> : <>
       <div className={styles.observationSummary}><strong>{analytics.trackedDays}</strong><span>дней с отметками</span><i /><strong>{analytics.trackedWeeks}</strong><span>недель наблюдения</span></div>
       <div className={styles.observationRows}>{analytics.topSymptoms.map((symptom) => { const max = Math.max(1, ...symptom.weeks); return <article key={symptom.key}><div><strong>{symptom.name}</strong><span>{formatDays(symptom.days)}{symptom.averageIntensity ? ` · выраженность ${formatDecimal(symptom.averageIntensity)}/3` : ""}</span></div><div aria-label={`${symptom.name}: отметки по неделям`}>{symptom.weeks.map((count, index) => <i key={index}><b style={{ height: `${Math.max(8, (count / max) * 100)}%` }} /><span className="sr-only">Неделя {index + 1}: {count}</span></i>)}</div></article>; })}</div>
-      <p className={styles.symptomBasis}>{enoughData ? "Это личная динамика, а не диагноз. Пропущенные дни не считаются днями без симптома." : `Для первого устойчивого сравнения нужно хотя бы 7 дней отметок в 3 разных неделях. Сейчас: ${analytics.trackedDays} дней в ${analytics.trackedWeeks} неделях.`}</p>
+      <p className={styles.symptomBasis}>{enoughData ? completeness.description : `${completeness.description} Пропущенные дни не считаются днями без симптома.`}</p>
     </>}
   </section>;
 }
@@ -255,7 +250,8 @@ export default function AnalyticsPage() {
   const chartCycles = periodStats.cycles;
   const recentTrackedCycles = cycles.slice(-3);
   const symptomAnalytics = useMemo(() => buildSymptomAnalytics(completed), [completed]);
-  const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(profile?.entries ?? []), [profile]);
+  const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
+  const lifecycleAnalytics = useMemo(() => buildLifecycleModeAnalytics(profile?.entries ?? [], lifecycleMode), [profile, lifecycleMode]);
   const fertilityTracking = useMemo(() => buildFertilityTrackingSummary(profile?.entries ?? []), [profile]);
   const personalRange = periodStats.range ? `${periodStats.range.min}–${periodStats.range.max} дней` : "—";
   const rhythm = getRhythmInsight(periodStats.cycles);
@@ -282,13 +278,12 @@ export default function AnalyticsPage() {
   if (loadState === "loading") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}><AppPageState kind="loading" title="Загружаем историю цикла" text="Собираем ваши сохранённые отметки." /></div><AppTabBar active="analytics" /></main>;
   if (loadState === "error") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}><AppPageState kind="error" title="Не удалось загрузить историю" text="Проверьте подключение и попробуйте ещё раз." onRetry={loadProfile} /></div><AppTabBar active="analytics" /></main>;
 
-  const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
   const lifecycle = getLifecycleExperience(profile?.lifecycle?.active).forAnalytics();
   if (lifecycle.kind !== "cycle") return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
-    <header className={styles.hero}><div className={styles.heroCopy}><small>{lifecycle.label}</small><h1>Наблюдения</h1><h2>{lifecycle.title}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Добавить отметку</Link></div></header>
-    <ObservationAnalyticsPanel analytics={observationAnalytics} mode={lifecycleMode} />
+    <header className={styles.hero}><div className={styles.heroCopy}><small>{lifecycle.label}</small><h1>{lifecycle.analyticsLabel}</h1><h2>{lifecycleAnalytics.title}</h2><Link className={cn(buttonVariants({ variant: "outline", size: "xs" }), styles.todayButton)} href={`/diary?date=${todayKey}`}><Plus />Добавить отметку</Link></div></header>
+    <ObservationAnalyticsPanel analytics={lifecycleAnalytics} />
     <div className={styles.bottomActions}><Link className={cn(buttonVariants({ variant: "outline" }), styles.reportButton)} href="/analytics/report"><FileHeart />Подготовить отчёт врачу</Link></div>
-  </div><AppTabBar active="analytics" analyticsLabel="Наблюдения" /></main>;
+  </div><AppTabBar active="analytics" analyticsLabel={lifecycle.analyticsLabel} /></main>;
 
   return <main className={cn("analytics-page cycles-product-page", styles.page)}><div className={cn("analytics-shell", styles.shell)}>
     <header className={styles.hero}>

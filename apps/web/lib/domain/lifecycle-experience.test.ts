@@ -7,7 +7,7 @@ test("menopause hides cycle-only controls consistently", () => {
   assert.equal(experience.forToday().cycleForecast, false);
   assert.equal(experience.forDiary().basalTemperature, false);
   assert.equal(experience.forCalendar().fertilityTools, false);
-  assert.equal(experience.forProfile().analyticsLabel, "Наблюдения");
+  assert.equal(experience.forProfile().analyticsLabel, "Динамика");
 });
 
 test("trying to conceive exposes fertility tools consistently", () => {
@@ -25,6 +25,12 @@ test("pregnancy keeps safe diary scope and removes cycle setup", () => {
   assert.equal(diary.allowsSection("period"), false);
   assert.equal(diary.allowsMedicationReason("heavy_bleeding"), false);
   assert.equal(diary.allowsMedicationReason("contraception"), false);
+  assert.equal(experience.forAnalytics().analyticsLabel, "Беременность");
+});
+
+test("postpartum uses a stable navigation label without cycle claims", () => {
+  const experience = getLifecycleExperience({ kind: "postpartum", baseKind: "cycle", journeyKind: "postpartum" });
+  assert.equal(experience.forAnalytics().analyticsLabel, "Восстановление");
 });
 
 test("every lifecycle mode has a complete screen experience", () => {

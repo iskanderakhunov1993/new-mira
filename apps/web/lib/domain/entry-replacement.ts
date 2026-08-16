@@ -22,6 +22,7 @@ export function buildEntryReplacementPayload(entry: CycleEntry) {
     symptoms: entry.symptoms ?? [],
     symptomIntensity: entry.symptomIntensity ?? null,
     medicationIntakes: entry.medicationIntakes ?? null,
+    lifecycleData: entry.lifecycleData ?? null,
     activityTypes: entry.activityTypes ?? [],
     contraceptionMethod: entry.contraceptionMethod ?? null,
     contraceptionStatus: entry.contraceptionStatus ?? null,

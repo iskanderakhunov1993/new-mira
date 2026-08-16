@@ -54,3 +54,15 @@ test("entry boundary rejects arbitrary private details", () => {
   });
   assert.equal(parsed.success, false);
 });
+
+test("entry boundary accepts bounded lifecycle facts and rejects medical conclusions", () => {
+  const accepted = entryUpdateSchema.safeParse({
+    lifecycleData: { menopause: { hotFlashCount: 3, hotFlashSeverity: 2, nightSweat: true } },
+  });
+  const rejected = entryUpdateSchema.safeParse({
+    lifecycleData: { menopause: { diagnosis: "menopause" } },
+  });
+
+  assert.equal(accepted.success, true);
+  assert.equal(rejected.success, false);
+});

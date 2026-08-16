@@ -19,6 +19,7 @@ export function getLifecycleExperience(stage?: Partial<HealthStage> | null) {
   const mode = resolveHealthStageMode(stage);
   const definition = getLifecycleModeDefinition(mode);
   const isCycleAnalytics = definition.analyticsFocus === "cycle";
+  const analyticsLabel = lifecycleAnalyticsLabel(mode);
 
   return {
     mode,
@@ -32,7 +33,7 @@ export function getLifecycleExperience(stage?: Partial<HealthStage> | null) {
         cycleForecast: definition.supportsCycleForecast,
         cycleHistory: definition.allowsCycleHistory,
         analyticsKind: definition.analyticsFocus,
-        analyticsLabel: isCycleAnalytics ? "Мой цикл" : "Наблюдения",
+        analyticsLabel,
         showFertilityContext: mode !== "adolescent",
       };
     },
@@ -57,7 +58,7 @@ export function getLifecycleExperience(stage?: Partial<HealthStage> | null) {
         mode,
         label: definition.shortLabel,
         cycleForecast: definition.supportsCycleForecast,
-        analyticsLabel: isCycleAnalytics ? "Мой цикл" : "Наблюдения",
+        analyticsLabel,
         topicIds: topicIdsFor(mode),
         searchPlaceholder: knowledgeSearchPlaceholder(mode),
         introduction: knowledgeIntroduction(mode, definition.analyticsFocus),
@@ -70,7 +71,7 @@ export function getLifecycleExperience(stage?: Partial<HealthStage> | null) {
         title: definition.todayTitle,
         kind: definition.analyticsFocus,
         cycleForecast: definition.supportsCycleForecast,
-        analyticsLabel: isCycleAnalytics ? "Мой цикл" : "Наблюдения",
+        analyticsLabel,
       };
     },
     forInsights(): InsightsExperience {
@@ -79,7 +80,7 @@ export function getLifecycleExperience(stage?: Partial<HealthStage> | null) {
         label: definition.shortLabel,
         kind: definition.analyticsFocus,
         cycleForecast: definition.supportsCycleForecast,
-        analyticsLabel: isCycleAnalytics ? "Мой цикл" : "Наблюдения",
+        analyticsLabel,
         introduction: isCycleAnalytics
           ? "Коротко о том, что изменилось или повторяется."
           : "Наблюдения по самочувствию появляются только после достаточных личных отметок.",
@@ -96,7 +97,7 @@ export function getLifecycleExperience(stage?: Partial<HealthStage> | null) {
         mode,
         label: definition.shortLabel,
         cycleForecast: definition.supportsCycleForecast,
-        analyticsLabel: isCycleAnalytics ? "Мой цикл" : "Наблюдения",
+        analyticsLabel,
       };
     },
   };
@@ -111,7 +112,7 @@ export type TodayExperience = {
   cycleForecast: boolean;
   cycleHistory: boolean;
   analyticsKind: "cycle" | "observations" | "pregnancy" | "recovery";
-  analyticsLabel: "Мой цикл" | "Наблюдения";
+  analyticsLabel: LifecycleAnalyticsLabel;
   showFertilityContext: boolean;
 };
 
@@ -130,7 +131,7 @@ export type KnowledgeExperience = {
   mode: LifecycleMode;
   label: string;
   cycleForecast: boolean;
-  analyticsLabel: "Мой цикл" | "Наблюдения";
+  analyticsLabel: LifecycleAnalyticsLabel;
   topicIds: readonly string[];
   searchPlaceholder: string;
   introduction: string;
@@ -142,7 +143,7 @@ export type AnalyticsExperience = {
   title: string;
   kind: "cycle" | "observations" | "pregnancy" | "recovery";
   cycleForecast: boolean;
-  analyticsLabel: "Мой цикл" | "Наблюдения";
+  analyticsLabel: LifecycleAnalyticsLabel;
 };
 
 export type InsightsExperience = {
@@ -150,13 +151,25 @@ export type InsightsExperience = {
   label: string;
   kind: "cycle" | "observations" | "pregnancy" | "recovery";
   cycleForecast: boolean;
-  analyticsLabel: "Мой цикл" | "Наблюдения";
+  analyticsLabel: LifecycleAnalyticsLabel;
   introduction: string;
 };
 
 export type CalendarExperience = { fertilityTools: boolean };
 export type OnboardingExperience = { mode: LifecycleMode; label: string; requiresCycleSetup: boolean };
-export type ProfileExperience = { mode: LifecycleMode; label: string; cycleForecast: boolean; analyticsLabel: "Мой цикл" | "Наблюдения" };
+export type LifecycleAnalyticsLabel = "Мой цикл" | "Наблюдения" | "Беременность" | "Восстановление" | "Динамика";
+export type ProfileExperience = { mode: LifecycleMode; label: string; cycleForecast: boolean; analyticsLabel: LifecycleAnalyticsLabel };
+
+function lifecycleAnalyticsLabel(mode: LifecycleMode): LifecycleAnalyticsLabel {
+  switch (mode) {
+    case "pregnancy": return "Беременность";
+    case "postpartum": return "Восстановление";
+    case "perimenopause":
+    case "menopause_postmenopause": return "Динамика";
+    case "adolescent": return "Наблюдения";
+    default: return "Мой цикл";
+  }
+}
 
 function topicIdsFor(mode: LifecycleMode): readonly string[] {
   switch (mode) {

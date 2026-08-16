@@ -8,12 +8,25 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserPhase {
+  FIRST_CYCLES      // 13-18 лет, первые циклы
+  ACTIVE_CYCLE      // 18-35, регулярный цикл
+  PRE_PREGNANCY     // планирование беременности
+  PREGNANCY         // беременность
+  PERIMENOPAUSE     // перименопауза 40-51
+  POST_MENOPAUSE    // менопауза 51+
+}
+
 model Profile {
   id                 String    @id @db.Uuid
   email              String?   @unique
   name               String?
+  birthDate          DateTime? @db.Date @map("birth_date")
+  phase              UserPhase @default(ACTIVE_CYCLE)
+  phaseSince         DateTime? @map("phase_since")
   onboardingComplete Boolean   @default(false)
   onboardingStep     Int       @default(1)
+  onboardingData     Json?     @map("onboarding_data")
   goal               String?
   carePrograms       String[]  @default([]) @map("care_programs")
   lastPeriod         DateTime? @db.Date
@@ -44,6 +57,7 @@ model Profile {
   accountLinkTokens  AccountLinkToken[]
   insightInteractions InsightInteraction[]
   healthStages       HealthStage[]
+  phaseHistory       PhaseHistory[]
 
   @@map("profiles")
 }
@@ -144,6 +158,7 @@ model Entry {
   symptoms           String[]
   symptomIntensity   Json?
   medicationIntakes  Json?    @map("medication_intakes")
+  lifecycleData      Json?    @map("lifecycle_data")
   activityTypes      String[]  @default([])
   contraceptionMethod String?
   contraceptionStatus String?
@@ -197,6 +212,19 @@ model ProductEvent {
 
   @@index([userId, createdAt])
   @@map("product_events")
+}
+
+model PhaseHistory {
+  id        String    @id @default(cuid())
+  profileId String    @map("profile_id") @db.Uuid
+  profile   Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  fromPhase UserPhase
+  toPhase   UserPhase
+  reason    String?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([profileId, createdAt])
+  @@map("phase_histories")
 }
 
 model PublicProductEvent {

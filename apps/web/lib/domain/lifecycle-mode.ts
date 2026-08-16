@@ -100,6 +100,18 @@ export type LifecycleModeDefinition = {
   analyticsFocus: "cycle" | "observations" | "pregnancy" | "recovery";
 };
 
+export type LifecycleAnalyticsLabel = "Мой цикл" | "Беременность" | "Восстановление" | "Динамика";
+
+export function getLifecycleAnalyticsLabel(mode: LifecycleMode): LifecycleAnalyticsLabel {
+  switch (mode) {
+    case "pregnancy": return "Беременность";
+    case "postpartum": return "Восстановление";
+    case "perimenopause":
+    case "menopause_postmenopause": return "Динамика";
+    default: return "Мой цикл";
+  }
+}
+
 export const lifecycleModeDefinitions: Record<LifecycleMode, LifecycleModeDefinition> = {
   adolescent: {
     label: "Первый цикл и подростковый период", shortLabel: "Первый цикл", description: "Месячные, самочувствие и понятные объяснения без лишних взрослых разделов.",

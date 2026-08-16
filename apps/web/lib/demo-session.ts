@@ -3,6 +3,7 @@ import { evaluateAssessment, type AssessmentAnswers, type AssessmentType, type H
 import { buildEntryReplacementPayload } from "@/lib/domain/entry-replacement";
 import { isLifecycleBaseStage, resolveLifecycleMode, type HealthStage, type HealthStageSource, type LifecycleBaseStage, type LifecycleContext, type LifecycleJourney, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import type { MedicationIntake } from "@/lib/domain/medication";
+import type { LifecycleEntryData } from "@/lib/domain/lifecycle-tracking";
 import { getLifecycleTransitionPreview, type CareProgram, type LifecycleGoal } from "@/lib/domain/lifecycle-personalization";
 
 export type MiraProfile = {
@@ -72,6 +73,7 @@ export type CycleEntry = {
   symptoms?: string[];
   symptomIntensity?: Record<string, 1 | 2 | 3>;
   medicationIntakes?: MedicationIntake[];
+  lifecycleData?: LifecycleEntryData;
   activityTypes?: string[];
   contraceptionMethod?: "pill" | "ring" | "patch" | "iud" | "implant" | "injection" | "condom" | "other" | null;
   contraceptionStatus?: "on_time" | "missed" | "changed" | "stopped" | null;

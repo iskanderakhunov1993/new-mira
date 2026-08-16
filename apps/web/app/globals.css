@@ -3341,6 +3341,9 @@ h1 em, h2 em { color: var(--rose-dark); font-style: normal; }
 .diary-tracker-page .state-category-heading button { color: #b74e87; font-size: 12px; }
 .diary-tracker-page .category-editor { padding: 14px; border: 1px solid rgba(58,43,54,.06); border-radius: 22px; box-shadow: 0 10px 28px rgba(83,55,77,.04); }
 .diary-tracker-page .category-editor button { min-height: 38px; font-size: 9px; }
+.diary-more-sections { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 3px 0 18px; border: 1px dashed rgba(172, 85, 132, .38); border-radius: 18px; color: #a14879; background: rgba(255,255,255,.58); font: 750 12px var(--font-onest); }
+.diary-more-sections svg { width: 17px; transition: transform .16s ease; }
+.diary-more-sections[aria-expanded="true"] svg { transform: rotate(90deg); }
 .diary-tracker-page .state-card { margin-bottom: 15px; padding: 25px 24px; border: 0; border-radius: 28px; box-shadow: 0 14px 34px rgba(83,55,77,.055); }
 .diary-tracker-page .state-card-title { margin-bottom: 19px; }
 .diary-tracker-page .state-card-title > span { width: 46px; height: 46px; border-radius: 16px; }
@@ -3381,6 +3384,7 @@ h1 em, h2 em { color: var(--rose-dark); font-style: normal; }
   .diary-tracker-page .feeling-today-card button > span svg { width: 25px; height: 25px; }
   .diary-tracker-page .feeling-today-card button strong { font-size: 8px; }
   .diary-tracker-page .daily-summary { padding: 17px; }
+  .diary-more-sections { min-height: 48px; margin-bottom: 15px; font-size: 11px; }
   .diary-tracker-page .state-category-heading h2 { font-size: 25px; }
   .diary-tracker-page .state-card { padding: 21px 16px; border-radius: 25px; }
   .diary-tracker-page .state-card-title { align-items: flex-start; gap: 11px; }
@@ -4073,4 +4077,653 @@ html[data-telegram-mini-app="true"] .bottom-nav {
   html {
     @apply font-sans;
   }
+}
+
+/* Minimal landing: quiet health notebook. Keep the product preview as the only visual focus. */
+.mira-landing-simple {
+  --ml-bg: #f8f5fb;
+  --ml-surface: #fffefd;
+  --ml-ink: #282333;
+  --ml-muted: #6f6878;
+  --ml-plum: #6f4a82;
+  --ml-plum-dark: #4d305e;
+  --ml-line: #e6dfea;
+  background: var(--ml-bg);
+}
+.mira-landing-simple .ml-header { height: 76px; }
+.mira-landing-simple .ml-header.is-scrolled { background: color-mix(in srgb, var(--ml-bg) 94%, white); box-shadow: none; }
+.mira-landing-simple .ml-logo > span { border-radius: 50%; background: var(--ml-plum); transform: none; }
+.mira-landing-simple .ml-logo b { color: var(--ml-plum-dark); }
+.mira-landing-simple .ml-button { min-height: 50px; border-radius: 14px; background: var(--ml-plum); box-shadow: none; }
+.mira-landing-simple .ml-button:hover { background: var(--ml-plum-dark); box-shadow: none; }
+.mira-landing-simple .ml-login, .mira-landing-simple .ml-desktop-nav a { color: #57505f; }
+.mira-landing-simple .ml-simple-hero { min-height: 650px; display: grid; grid-template-columns: minmax(0, .95fr) minmax(340px, .7fr); align-items: center; gap: clamp(48px, 9vw, 140px); padding-block: 75px 105px; }
+.ml-simple-copy { max-width: 625px; }
+.mira-landing-simple .ml-kicker { color: var(--ml-plum); background: transparent; }
+.ml-simple-copy h1 { max-width: 680px; margin: 18px 0 0; font: 620 clamp(52px, 6vw, 82px)/.98 var(--font-onest); letter-spacing: -.067em; text-wrap: balance; }
+.ml-simple-copy h1 em { color: var(--ml-plum); font-style: normal; }
+.ml-simple-copy > p { max-width: 540px; margin: 27px 0 0; color: var(--ml-muted); font-size: 17px; line-height: 1.65; }
+.ml-simple-actions { display: flex; align-items: center; gap: 24px; margin-top: 30px; }
+.ml-text-link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; color: var(--ml-plum-dark); font-size: 13px; font-weight: 800; }
+.ml-text-link svg { width: 16px; }
+.mira-landing-simple .ml-private-note { color: var(--ml-muted); }
+.ml-simple-preview { width: min(100%, 390px); justify-self: end; padding: 28px; border: 1px solid var(--ml-line); border-radius: 22px; background: var(--ml-surface); box-shadow: 0 20px 52px rgba(58, 40, 72, .08); }
+.ml-simple-preview > header { display: flex; justify-content: space-between; color: var(--ml-ink); font: 700 14px var(--font-onest); }
+.ml-simple-preview header small { color: var(--ml-muted); font: 600 11px var(--font-manrope); }
+.ml-simple-day { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 9px; margin-top: 40px; }
+.ml-simple-day b { color: var(--ml-plum-dark); font: 700 62px/.8 var(--font-onest); letter-spacing: -.075em; }
+.ml-simple-day span { color: var(--ml-muted); font-size: 12px; }
+.ml-simple-line { display: flex; justify-content: space-between; margin: 37px 0 0; }
+.ml-simple-line i { width: 11px; height: 11px; border: 1px solid #ddd3e2; border-radius: 50%; background: #f8f5f9; }
+.ml-simple-line .is-period { border-color: #e6b8cf; background: #e6b8cf; }
+.ml-simple-line .is-current { border-color: var(--ml-plum); background: var(--ml-plum); box-shadow: 0 0 0 4px #eee4f1; }
+.ml-simple-preview article { display: grid; grid-template-columns: 33px 1fr auto; align-items: center; gap: 11px; margin-top: 36px; padding: 15px; border-top: 1px solid var(--ml-line); background: #fbf8fc; }
+.ml-simple-preview article > svg { width: 18px; color: var(--ml-plum); }
+.ml-simple-preview article strong { font: 700 12px var(--font-onest); }
+.ml-simple-preview article p { margin: 4px 0 0; color: var(--ml-muted); font-size: 10px; line-height: 1.45; }
+.ml-simple-preview article > svg:last-child { width: 16px; color: var(--ml-muted); }
+.ml-simple-benefits { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ml-line); border-bottom: 1px solid var(--ml-line); }
+.ml-simple-benefits article { min-height: 220px; display: grid; align-content: center; gap: 20px; padding: 34px; }
+.ml-simple-benefits article + article { border-left: 1px solid var(--ml-line); }
+.ml-simple-benefits svg { width: 22px; color: var(--ml-plum); }
+.ml-simple-benefits h2 { margin: 0; font: 650 20px var(--font-onest); letter-spacing: -.04em; }
+.ml-simple-benefits p { max-width: 250px; margin: 8px 0 0; color: var(--ml-muted); font-size: 13px; line-height: 1.6; }
+.ml-simple-stages { padding-block: 145px; }
+.ml-simple-stages > h2 { max-width: 720px; margin: 14px 0 0; font: 620 clamp(38px, 4.7vw, 62px)/1.04 var(--font-onest); letter-spacing: -.06em; text-wrap: balance; }
+.ml-simple-stages > p { max-width: 570px; margin: 20px 0 0; color: var(--ml-muted); font-size: 16px; line-height: 1.65; }
+.ml-simple-stages ol { display: flex; flex-wrap: wrap; gap: 9px; max-width: 920px; margin: 42px 0 28px; padding: 0; list-style: none; }
+.ml-simple-stages li { min-height: 46px; display: inline-flex; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid var(--ml-line); border-radius: 999px; color: #554d5a; background: var(--ml-surface); font-size: 13px; font-weight: 700; }
+.ml-simple-stages li span { color: var(--ml-plum); font-size: 10px; font-weight: 850; letter-spacing: .07em; }
+.ml-simple-quiet { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 90px; margin-bottom: 126px; padding: 54px 0; border-top: 1px solid var(--ml-line); border-bottom: 1px solid var(--ml-line); }
+.ml-simple-quiet > div > svg { width: 28px; margin-bottom: 21px; color: var(--ml-plum); }
+.ml-simple-quiet h2 { max-width: 480px; margin: 13px 0 0; font: 620 clamp(32px, 3.7vw, 48px)/1.06 var(--font-onest); letter-spacing: -.055em; }
+.ml-simple-quiet p { max-width: 490px; margin: 18px 0 0; color: var(--ml-muted); font-size: 15px; line-height: 1.65; }
+.ml-simple-quiet ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ml-simple-quiet li { display: flex; align-items: center; gap: 12px; color: #514859; font-size: 14px; font-weight: 650; }
+.ml-simple-quiet li svg { width: 17px; color: var(--ml-plum); }
+.ml-simple-final { min-height: 360px; display: grid; justify-items: center; align-content: center; margin-bottom: 0; border-top: 1px solid var(--ml-line); text-align: center; }
+.ml-simple-final > span { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: white; background: var(--ml-plum); }
+.ml-simple-final > span svg { width: 20px; }
+.ml-simple-final h2 { margin: 19px 0 0; font: 620 clamp(36px, 4vw, 52px)/1 var(--font-onest); letter-spacing: -.055em; }
+.ml-simple-final p { margin: 13px 0 24px; color: var(--ml-muted); font-size: 15px; }
+.mira-landing-simple .ml-footer { background: #2d2632; }
+.mira-landing-simple .ml-footer .ml-logo > span { background: #9770a7; }
+
+@media (max-width: 768px) {
+  .mira-landing-simple .ml-header { height: 67px; }
+  .mira-landing-simple .ml-simple-hero { min-height: auto; grid-template-columns: 1fr; gap: 48px; padding-block: 58px 76px; text-align: center; }
+  .ml-simple-copy { justify-items: center; }
+  .ml-simple-preview { justify-self: center; text-align: left; }
+  .ml-simple-benefits { grid-template-columns: 1fr; }
+  .ml-simple-benefits article { min-height: auto; grid-template-columns: 28px 1fr; align-items: start; gap: 14px; padding: 25px 0; }
+  .ml-simple-benefits article + article { border-top: 1px solid var(--ml-line); border-left: 0; }
+  .ml-simple-benefits h2 { font-size: 18px; }
+  .ml-simple-stages { padding-block: 92px; }
+  .ml-simple-quiet { grid-template-columns: 1fr; gap: 35px; margin-bottom: 84px; padding-block: 45px; }
+}
+@media (max-width: 480px) {
+  .mira-landing-simple .ml-shell { width: min(100% - 32px, 1180px); }
+  .ml-simple-copy h1 { font-size: 47px; }
+  .ml-simple-copy > p { font-size: 16px; }
+  .ml-simple-actions { flex-direction: column; gap: 10px; }
+  .ml-simple-actions .ml-button { width: 100%; }
+  .ml-simple-preview { padding: 22px 18px; }
+  .ml-simple-stages ol { gap: 7px; margin-top: 30px; }
+  .ml-simple-stages li { min-height: 42px; font-size: 12px; }
+}
+
+/* P0 app shell: first orient, then make one quick entry, then continue. */
+.app-page {
+  --mira-app-surface: #ffffff;
+  --mira-app-border: rgba(67, 48, 65, .1);
+  --mira-app-focus: #b34d83;
+}
+
+.app-page :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--mira-app-focus) 48%, transparent);
+  outline-offset: 3px;
+}
+
+.bottom-nav {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.bottom-nav a {
+  min-width: 44px;
+  min-height: 52px;
+  font-size: 10px;
+}
+
+.bottom-nav a.primary-action {
+  position: relative;
+  grid-template-rows: 48px auto;
+  gap: 1px;
+  color: var(--rose-dark);
+  transform: translateY(-16px);
+}
+
+.bottom-nav a.primary-action svg {
+  width: 48px;
+  height: 48px;
+  padding: 11px;
+  border: 1px solid rgba(123, 69, 105, .15);
+  border-radius: 50%;
+  color: white;
+  background: var(--rose-dark);
+  box-shadow: 0 10px 22px rgba(111, 48, 86, .24);
+}
+
+.bottom-nav a.primary-action span {
+  font-weight: 800;
+}
+
+.today-compact-page .daily-advice-scroll {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.today-compact-page .daily-advice-scroll .advice-card:nth-child(1),
+.today-compact-page .daily-advice-scroll .advice-card:nth-child(4) {
+  grid-column: auto;
+}
+
+.today-compact-page .daily-advice-scroll .advice-card {
+  height: 132px;
+}
+
+@media (max-width: 540px) {
+  .bottom-nav {
+    width: min(100% - 16px, 600px);
+    bottom: 8px;
+    padding-inline: 6px;
+  }
+
+  .bottom-nav a {
+    font-size: 9px;
+  }
+
+  .bottom-nav a.primary-action {
+    transform: translateY(-12px);
+  }
+
+.today-compact-page .daily-advice-scroll .advice-card {
+  height: 118px;
+}
+}
+
+/* Today health dashboard: one clear modular system for every Mira life stage. */
+.today-health-dashboard {
+  --today-ink: #282136;
+  --today-muted: #70687b;
+  --today-line: rgba(101, 73, 126, .14);
+  --today-lavender: #8669d7;
+  --today-lavender-soft: #eee9ff;
+  --today-rose: #d95791;
+  --today-rose-soft: #fdeaf2;
+  --today-cyan: #43b9c5;
+  background:
+    radial-gradient(circle at 88% 10%, rgba(226, 203, 255, .7), transparent 27rem),
+    radial-gradient(circle at -9% 37%, rgba(254, 211, 231, .58), transparent 26rem),
+    #f8f5ff;
+}
+
+.today-health-dashboard.mode-perimenopause,
+.today-health-dashboard.mode-menopause {
+  --today-lavender: #9c5b9d;
+  --today-lavender-soft: #f5e8f3;
+  --today-rose: #c56287;
+}
+
+.today-health-dashboard.mode-pregnancy,
+.today-health-dashboard.mode-postpartum {
+  --today-lavender: #7b67ca;
+  --today-lavender-soft: #eceaff;
+  --today-rose: #d86d9a;
+}
+
+.today-health-dashboard .app-shell {
+  width: min(760px, 100%);
+}
+
+.today-health-dashboard .app-top {
+  min-height: 58px;
+  padding: 0 4px;
+}
+
+.today-health-dashboard .app-top h1 {
+  color: var(--today-ink);
+  font-size: clamp(20px, 3vw, 27px);
+  letter-spacing: -.045em;
+}
+
+.today-health-dashboard .app-top small {
+  color: var(--today-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.today-health-dashboard .app-top-action {
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, .82);
+  border-radius: 16px;
+  color: var(--today-lavender);
+  background: rgba(255,255,255,.78);
+  box-shadow: 0 9px 24px rgba(88, 62, 118, .08);
+}
+
+.today-health-dashboard .app-top-action:hover {
+  transform: translateY(-2px);
+  background: #fff;
+  box-shadow: 0 13px 27px rgba(88, 62, 118, .13);
+}
+
+.today-health-dashboard .app-week {
+  gap: 5px;
+  margin: 24px 0 5px;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 24px;
+  background: rgba(255,255,255,.42);
+}
+
+.today-health-dashboard .app-week > a {
+  min-height: 64px;
+  align-content: center;
+  gap: 4px;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.today-health-dashboard .app-week > a:hover {
+  background: rgba(255,255,255,.64);
+  transform: translateY(-1px);
+}
+
+.today-health-dashboard .app-week small {
+  color: var(--today-muted);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.today-health-dashboard .app-week span {
+  width: 38px;
+  height: 38px;
+  color: #5c5367;
+  font-size: 14px;
+}
+
+.today-health-dashboard .app-week .active span {
+  color: white;
+  background: var(--today-lavender);
+  box-shadow: 0 9px 18px rgba(112, 83, 177, .26);
+}
+
+.today-health-dashboard .flo-cycle-hero {
+  min-height: 286px;
+  isolation: isolate;
+  margin: 14px 0 0;
+  padding: 38px 28px 32px;
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: 32px;
+  color: var(--today-ink);
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(249,244,255,.84));
+  box-shadow: 0 20px 50px rgba(76, 51, 100, .1);
+}
+
+.today-health-dashboard .flo-cycle-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 270px;
+  aspect-ratio: 1;
+  right: -82px;
+  bottom: -118px;
+  border: 1px solid rgba(134,105,215,.17);
+  border-radius: 50%;
+  box-shadow: 0 0 0 36px rgba(134,105,215,.055), 0 0 0 73px rgba(217,87,145,.04);
+}
+
+.today-health-dashboard .flo-cycle-hero > p {
+  display: inline-flex;
+  min-height: 29px;
+  align-items: center;
+  padding: 0 11px;
+  border: 1px solid rgba(134,105,215,.12);
+  border-radius: 999px;
+  color: #6d519a;
+  background: var(--today-lavender-soft);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .01em;
+}
+
+.today-health-dashboard .flo-cycle-hero h2 {
+  max-width: 12ch;
+  margin-top: 14px;
+  color: var(--today-ink);
+  font-size: clamp(48px, 9vw, 72px);
+  line-height: .9;
+}
+
+.today-health-dashboard .flo-cycle-hero h2 span {
+  color: var(--today-lavender);
+  font-size: .5em;
+  letter-spacing: -.04em;
+}
+
+.today-health-dashboard .fertility-copy {
+  max-width: 32rem;
+  margin-top: 24px;
+}
+
+.today-health-dashboard .fertility-copy strong {
+  color: #50475a;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.today-health-dashboard .fertility-copy span {
+  color: var(--today-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.today-health-dashboard .flo-orb {
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(2px);
+}
+
+.today-health-dashboard .flo-orb-one {
+  width: 180px;
+  height: 180px;
+  top: -64px;
+  left: auto;
+  right: 11%;
+  opacity: .55;
+  background: radial-gradient(circle, rgba(225,193,251,.72), rgba(225,193,251,0) 70%);
+}
+
+.today-health-dashboard .flo-orb-two {
+  display: none;
+}
+
+.today-health-dashboard .flo-actions {
+  position: relative;
+  z-index: 2;
+  gap: 12px;
+  margin: -28px 20px 34px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: 25px;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 16px 34px rgba(78, 55, 99, .1);
+}
+
+.today-health-dashboard .today-quick-actions a.today-action-tile {
+  min-height: 96px;
+  gap: 8px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  color: var(--today-ink);
+  transition: transform .2s ease, background .2s ease;
+}
+
+.today-health-dashboard .today-quick-actions a.today-action-tile:hover {
+  transform: translateY(-2px);
+  background: #fbf8ff;
+}
+
+.today-health-dashboard .flo-actions a.today-action-tile > span {
+  width: 54px;
+  height: 54px;
+  border: 0;
+  border-radius: 18px;
+  color: #6d519a;
+  background: var(--today-lavender-soft);
+  box-shadow: none;
+}
+
+.today-health-dashboard .flo-actions a.today-action-tile.primary > span {
+  color: white;
+  background: linear-gradient(145deg, var(--today-rose), #aa5ab2);
+  box-shadow: 0 10px 20px rgba(193, 83, 140, .24);
+}
+
+.today-health-dashboard .flo-actions strong {
+  color: #423a49;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.today-health-dashboard .daily-advice,
+.today-health-dashboard .daily-recommendations {
+  margin: 0 0 36px;
+  padding: 0;
+}
+
+.today-health-dashboard .daily-advice-heading {
+  min-height: 42px;
+  padding: 0;
+}
+
+.today-health-dashboard .daily-advice-heading h2,
+.today-health-dashboard .today-cycles-heading h2 {
+  color: var(--today-ink);
+  font-size: clamp(22px, 4vw, 27px);
+  letter-spacing: -.05em;
+}
+
+.today-health-dashboard .daily-advice-heading a,
+.today-health-dashboard .daily-advice-heading > span {
+  min-height: 36px;
+  color: #785a8a;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.today-health-dashboard .daily-advice-scroll {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding: 0;
+}
+
+.today-health-dashboard .daily-advice-scroll .advice-card,
+.today-health-dashboard .daily-advice-scroll .advice-card:nth-child(1),
+.today-health-dashboard .daily-advice-scroll .advice-card:nth-child(4) {
+  min-height: 152px;
+  height: auto;
+  grid-column: auto;
+  display: flex;
+  align-items: flex-end;
+  padding: 20px;
+  border: 1px solid rgba(134,105,215,.13);
+  border-radius: 24px;
+  box-shadow: 0 14px 26px rgba(76, 51, 100, .06);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.today-health-dashboard .daily-advice-scroll .advice-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 32px rgba(76, 51, 100, .12);
+}
+
+.today-health-dashboard .advice-card-minimal h3 {
+  max-width: 15ch;
+  font-size: clamp(16px, 2.5vw, 19px);
+  line-height: 1.12;
+}
+
+.today-health-dashboard .daily-recommendations-scroll {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding: 0;
+}
+
+.today-health-dashboard .daily-recommendation {
+  min-height: 126px;
+  height: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--today-line);
+  border-radius: 22px;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 11px 23px rgba(76, 51, 100, .05);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.today-health-dashboard .daily-recommendation:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--today-lavender) 36%, transparent);
+  box-shadow: 0 17px 29px rgba(76, 51, 100, .11);
+}
+
+.today-health-dashboard .daily-recommendation > span {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+
+.today-health-dashboard .daily-recommendation h3 {
+  color: #3e3545;
+  font-size: 14px;
+  line-height: 1.18;
+}
+
+.today-health-dashboard .today-cycles-summary {
+  margin-top: 2px;
+  padding: 0 0 26px;
+}
+
+.today-health-dashboard .today-cycles-story,
+.today-health-dashboard .today-cycles-empty {
+  overflow: hidden;
+  border: 1px solid rgba(134,105,215,.13);
+  border-radius: 28px;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 17px 36px rgba(76, 51, 100, .08);
+}
+
+.today-health-dashboard .today-cycles-story-header {
+  min-height: 78px;
+  padding: 22px 24px 12px;
+}
+
+.today-health-dashboard .today-cycles-story-header h2 {
+  color: var(--today-ink);
+  font-size: 25px;
+}
+
+.today-health-dashboard .today-cycles-story-header a {
+  min-height: 44px;
+  color: #785a8a;
+  font-size: 12px;
+}
+
+.today-health-dashboard .today-cycles-story-content {
+  min-height: 190px;
+  padding: 0 24px 22px;
+}
+
+.today-health-dashboard .today-cycles-story-primary {
+  border-color: var(--today-line);
+}
+
+.today-health-dashboard .today-cycles-story-primary > span,
+.today-health-dashboard .today-cycles-story-detail span {
+  color: var(--today-muted);
+  font-size: 11px;
+}
+
+.today-health-dashboard .today-cycles-story-primary strong {
+  color: var(--today-ink);
+}
+
+.today-health-dashboard .today-cycles-story-primary strong em {
+  color: var(--today-lavender);
+}
+
+.today-health-dashboard .today-cycles-story-primary small {
+  color: #5f5768;
+  font-size: 11px;
+}
+
+.today-health-dashboard .today-cycles-story-details {
+  padding-left: 24px;
+}
+
+.today-health-dashboard .today-cycles-story-detail + .today-cycles-story-detail {
+  border-color: var(--today-line);
+}
+
+.today-health-dashboard .today-cycles-story-detail strong {
+  color: var(--today-ink);
+  font-size: 19px;
+}
+
+.today-health-dashboard .today-cycles-story-detail small,
+.today-health-dashboard .today-cycle-range-axis {
+  color: var(--today-muted);
+  font-size: 9px;
+}
+
+.today-health-dashboard .today-cycle-range-progress [data-slot="progress-track"] {
+  background: #eee8f4;
+}
+
+.today-health-dashboard .today-cycle-range-progress [data-slot="progress-indicator"] {
+  background: var(--today-lavender);
+}
+
+@media (max-width: 640px) {
+  .today-health-dashboard { padding-top: 16px; }
+  .today-health-dashboard .app-top { min-height: 52px; }
+  .today-health-dashboard .app-top h1 { font-size: 19px; }
+  .today-health-dashboard .app-top small { font-size: 11px; }
+  .today-health-dashboard .app-top-action { width: 42px; height: 42px; }
+  .today-health-dashboard .app-week { margin-top: 18px; padding: 5px; border-radius: 20px; }
+  .today-health-dashboard .app-week > a { min-height: 58px; }
+  .today-health-dashboard .app-week span { width: 34px; height: 34px; font-size: 13px; }
+  .today-health-dashboard .flo-cycle-hero { min-height: 252px; margin-inline: 0; padding: 31px 22px 29px; border-radius: 27px; }
+  .today-health-dashboard .flo-cycle-hero h2 { font-size: clamp(43px, 13vw, 58px); }
+  .today-health-dashboard .fertility-copy { margin-top: 20px; }
+  .today-health-dashboard .fertility-copy strong { font-size: 13px; }
+  .today-health-dashboard .fertility-copy span { font-size: 11px; }
+  .today-health-dashboard .flo-actions { gap: 4px; margin: -20px 10px 30px; padding: 8px; border-radius: 22px; }
+  .today-health-dashboard .today-quick-actions a.today-action-tile { min-height: 82px; padding: 8px 2px; }
+  .today-health-dashboard .flo-actions a.today-action-tile > span { width: 48px; height: 48px; border-radius: 15px; }
+  .today-health-dashboard .flo-actions strong { font-size: 9px; }
+  .today-health-dashboard .daily-advice,
+  .today-health-dashboard .daily-recommendations { margin-inline: 0; margin-bottom: 30px; }
+  .today-health-dashboard .daily-advice-heading { min-height: 38px; }
+  .today-health-dashboard .daily-advice-heading h2,
+  .today-health-dashboard .today-cycles-heading h2 { font-size: 21px; }
+  .today-health-dashboard .daily-advice-heading a,
+  .today-health-dashboard .daily-advice-heading > span { font-size: 11px; }
+  .today-health-dashboard .daily-advice-scroll { gap: 10px; margin-top: 9px; }
+  .today-health-dashboard .daily-advice-scroll .advice-card,
+  .today-health-dashboard .daily-advice-scroll .advice-card:nth-child(1),
+  .today-health-dashboard .daily-advice-scroll .advice-card:nth-child(4) { min-height: 122px; padding: 16px; border-radius: 20px; }
+  .today-health-dashboard .advice-card-minimal h3 { font-size: 15px; }
+  .today-health-dashboard .daily-recommendations-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 9px; }
+  .today-health-dashboard .daily-recommendation { min-height: 120px; gap: 12px; padding: 14px; border-radius: 19px; }
+  .today-health-dashboard .daily-recommendation > span { width: 38px; height: 38px; border-radius: 12px; }
+  .today-health-dashboard .daily-recommendation h3 { font-size: 13px; }
+  .today-health-dashboard .today-cycles-story-header { padding: 20px 19px 7px; }
+  .today-health-dashboard .today-cycles-story-header h2 { font-size: 22px; }
+  .today-health-dashboard .today-cycles-story-content { padding: 0 19px 19px; }
+  .today-health-dashboard .today-cycles-story-details { padding-left: 0; }
+}
+
+@media (max-width: 360px) {
+  .today-health-dashboard .daily-recommendations-scroll { grid-template-columns: 1fr; }
+  .today-health-dashboard .daily-recommendation { min-height: 72px; flex-direction: row; align-items: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-health-dashboard *, .today-health-dashboard *::before, .today-health-dashboard *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
