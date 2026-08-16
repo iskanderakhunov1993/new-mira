@@ -130,18 +130,18 @@ function buildLocalDemoProfile(): MiraProfile {
     { date: localDate(0), weightKg: 61.6, basalTemperature: 36.62 },
   );
   entries.push(
-    { date: localDate(-24), lifecycleData: { menopause: { hotFlashCount: 6, hotFlashSeverity: 2, nightSweat: true, sleepQuality: 2, moodScore: 3 } } },
-    { date: localDate(-22), lifecycleData: { menopause: { hotFlashCount: 2, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4 } } },
-    { date: localDate(-20), lifecycleData: { menopause: { hotFlashCount: 8, hotFlashSeverity: 3, nightSweat: true, sleepQuality: 1, moodScore: 2, brainFog: true } } },
-    { date: localDate(-19), lifecycleData: { menopause: { hotFlashCount: 1, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 5 } } },
-    { date: localDate(-17), lifecycleData: { menopause: { hotFlashCount: 7, hotFlashSeverity: 3, nightSweat: true, sleepQuality: 1, moodScore: 2, brainFog: true } } },
-    { date: localDate(-15), lifecycleData: { menopause: { hotFlashCount: 3, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4 } } },
-    { date: localDate(-13), lifecycleData: { menopause: { hotFlashCount: 5, hotFlashSeverity: 2, nightSweat: true, sleepQuality: 2, moodScore: 3, brainFog: true } } },
-    { date: localDate(-11), lifecycleData: { menopause: { hotFlashCount: 3, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4 } } },
-    { date: localDate(-9), lifecycleData: { menopause: { hotFlashCount: 7, hotFlashSeverity: 3, nightSweat: true, sleepQuality: 1, moodScore: 2, brainFog: true, therapyTaken: true } } },
-    { date: localDate(-8), lifecycleData: { menopause: { hotFlashCount: 4, hotFlashSeverity: 2, sleepQuality: 2, moodScore: 3 } } },
-    { date: localDate(-7), lifecycleData: { menopause: { hotFlashCount: 2, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4 } } },
-    { date: localDate(-6), lifecycleData: { menopause: { hotFlashCount: 6, hotFlashSeverity: 2, nightSweat: true, brainFog: true, therapyTaken: true } } },
+    { date: localDate(-24), lifecycleData: { menopause: { hotFlashCount: 6, hotFlashSeverity: 2, nightSweat: true, sleepQuality: 2, moodScore: 3, hotFlashTriggers: ["Стресс", "Кофеин"] } } },
+    { date: localDate(-22), lifecycleData: { menopause: { hotFlashCount: 2, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4, hotFlashTriggers: ["Жара в помещении"] } } },
+    { date: localDate(-20), lifecycleData: { menopause: { hotFlashCount: 8, hotFlashSeverity: 3, nightSweat: true, sleepQuality: 1, moodScore: 2, brainFog: true, hotFlashTriggers: ["Стресс", "Тёплая погода"] } } },
+    { date: localDate(-19), lifecycleData: { menopause: { hotFlashCount: 1, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 5, hotFlashTriggers: ["Не заметила триггера"] } } },
+    { date: localDate(-17), lifecycleData: { menopause: { hotFlashCount: 7, hotFlashSeverity: 3, nightSweat: true, sleepQuality: 1, moodScore: 2, brainFog: true, hotFlashTriggers: ["Стресс", "Физическая нагрузка"] } } },
+    { date: localDate(-15), lifecycleData: { menopause: { hotFlashCount: 3, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4, hotFlashTriggers: ["Горячая еда"] } } },
+    { date: localDate(-13), lifecycleData: { menopause: { hotFlashCount: 5, hotFlashSeverity: 2, nightSweat: true, sleepQuality: 2, moodScore: 3, brainFog: true, hotFlashTriggers: ["Кофеин", "Стресс"] } } },
+    { date: localDate(-11), lifecycleData: { menopause: { hotFlashCount: 3, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4, hotFlashTriggers: ["Жара в помещении"] } } },
+    { date: localDate(-9), lifecycleData: { menopause: { hotFlashCount: 7, hotFlashSeverity: 3, nightSweat: true, sleepQuality: 1, moodScore: 2, brainFog: true, therapyTaken: true, hotFlashTriggers: ["Стресс", "Алкоголь"] } } },
+    { date: localDate(-8), lifecycleData: { menopause: { hotFlashCount: 4, hotFlashSeverity: 2, sleepQuality: 2, moodScore: 3, hotFlashTriggers: ["Кофеин", "Жара в помещении"] } } },
+    { date: localDate(-7), lifecycleData: { menopause: { hotFlashCount: 2, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4, hotFlashTriggers: ["Не заметила триггера"] } } },
+    { date: localDate(-6), lifecycleData: { menopause: { hotFlashCount: 6, hotFlashSeverity: 2, nightSweat: true, brainFog: true, therapyTaken: true, hotFlashTriggers: ["Стресс", "Острая еда"] } } },
   );
   const lutealSymptomDays = [-72, -70, -68, -44, -42, -40, -18, -16, -14];
   const lutealSymptomsByDay: Record<number, { name: string; level: 1 | 2 | 3 }[]> = {

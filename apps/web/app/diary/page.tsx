@@ -25,6 +25,8 @@ const moodOptions: { value: CycleEntry["mood"]; label: string }[] = [
   { value: "good", label: "Хорошо" },
 ];
 
+const hotFlashTriggerOptions = ["Стресс", "Тёплая погода", "Жара в помещении", "Горячая еда", "Кофеин", "Алкоголь", "Острая еда", "Физическая нагрузка", "Не заметила триггера"];
+
 const emptyGroupOptions = ["Всё в порядке", "Без изменений", "Выделений нет", "Секса не было", "Без тренировки", "Ничего не принимала"];
 const exclusiveSets = [
   ["Секса не было", "Секс с защитой", "Секс без защиты"],
@@ -88,6 +90,7 @@ function DiaryContent() {
   const [sleepHours, setSleepHours] = useState<number>();
   const [hotFlashCount, setHotFlashCount] = useState<number | "">("");
   const [hotFlashSeverity, setHotFlashSeverity] = useState<1 | 2 | 3>();
+  const [hotFlashTriggers, setHotFlashTriggers] = useState<string[]>([]);
   const [nightSweat, setNightSweat] = useState(false);
   const [sleepQuality, setSleepQuality] = useState<1 | 2 | 3>();
   const [moodScore, setMoodScore] = useState<1 | 2 | 3 | 4 | 5>();
@@ -126,7 +129,7 @@ function DiaryContent() {
       setMedicationIntakes(entry?.medicationIntakes ?? []);
       setMood(entry?.mood); setSleepHours(entry?.sleepHours); setNotes(entry?.notes ?? ""); setSaved(false);
       const menopause = entry?.lifecycleData?.menopause;
-      setHotFlashCount(menopause?.hotFlashCount ?? ""); setHotFlashSeverity(menopause?.hotFlashSeverity); setNightSweat(Boolean(menopause?.nightSweat));
+      setHotFlashCount(menopause?.hotFlashCount ?? ""); setHotFlashSeverity(menopause?.hotFlashSeverity); setHotFlashTriggers(menopause?.hotFlashTriggers ?? []); setNightSweat(Boolean(menopause?.nightSweat));
       setSleepQuality(menopause?.sleepQuality); setMoodScore(menopause?.moodScore); setBrainFog(Boolean(menopause?.brainFog)); setTherapyTaken(Boolean(menopause?.therapyTaken));
       setWaterMl(entry?.waterMl ?? 0); setWeightKg(entry?.weightKg ?? currentProfile?.weightKg ?? ""); setBasalTemperature(entry?.basalTemperature ?? ""); setOpenChart(null);
     }).catch(() => setProfile(null));
@@ -197,6 +200,7 @@ function DiaryContent() {
     const menopauseData = {
       ...(hotFlashCount !== "" ? { hotFlashCount } : {}),
       ...(hotFlashSeverity !== undefined ? { hotFlashSeverity } : {}),
+      ...(hotFlashTriggers.length ? { hotFlashTriggers } : {}),
       ...(nightSweat ? { nightSweat } : {}),
       ...(sleepQuality !== undefined ? { sleepQuality } : {}),
       ...(moodScore !== undefined ? { moodScore } : {}),
@@ -268,6 +272,7 @@ function DiaryContent() {
           <div className="state-slider-heading"><h3>Приливов сегодня</h3><strong>{hotFlashCount === "" ? "—" : `${hotFlashCount} ${hotFlashCount === 1 ? "раз" : hotFlashCount >= 2 && hotFlashCount <= 4 ? "раза" : "раз"}`}</strong></div>
           <div className="compact-sleep"><button type="button" aria-label="Убавить количество приливов" onClick={() => setHotFlashCount(Math.max(0, (hotFlashCount === "" ? 0 : hotFlashCount) - 1))}>−</button><strong>{hotFlashCount === "" ? "—" : hotFlashCount}</strong><button type="button" aria-label="Добавить прилив" onClick={() => setHotFlashCount(Math.min(50, (hotFlashCount === "" ? 0 : hotFlashCount) + 1))}>+</button></div>
           {hotFlashCount !== "" && <><h3>Обычная интенсивность</h3><div className="p0-choice-row">{[1, 2, 3].map((level) => <button className={hotFlashSeverity === level ? "selected" : ""} type="button" onClick={() => setHotFlashSeverity(level as 1 | 2 | 3)} key={level}>{level === 1 ? "Лёгкие" : level === 2 ? "Умеренные" : "Сильные"}</button>)}</div></>}
+          {hotFlashCount !== "" && <><h3>Что могло вызвать приливы</h3><div className="p0-choice-row">{[...hotFlashTriggerOptions].map((option) => <button className={hotFlashTriggers.includes(option) ? "selected" : ""} type="button" onClick={() => setHotFlashTriggers((value) => value.includes(option) ? value.filter((item) => item !== option) : [...value, option])} key={option}>{option}</button>)}</div></>}
           <div className="p0-toggle-grid">
             <button className={nightSweat ? "selected" : ""} type="button" onClick={() => setNightSweat((value) => !value)}><Check />Ночная потливость</button>
             <button className={brainFog ? "selected" : ""} type="button" onClick={() => setBrainFog((value) => !value)}><Check />Туман в голове</button>

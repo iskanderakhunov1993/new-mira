@@ -1,6 +1,6 @@
 import type { LifecycleMode } from "./lifecycle-mode";
 
-export const reportKeys = ["periods", "pain", "symptoms", "medications", "context", "assessments", "mood", "sleep", "patterns", "comparison", "questions", "notes", "intimacy"] as const;
+export const reportKeys = ["periods", "pain", "symptoms", "medications", "context", "assessments", "mood", "sleep", "patterns", "comparison", "questions", "notes", "intimacy", "menopause"] as const;
 export type ReportKey = (typeof reportKeys)[number];
 
 export type ReportModeConfig = {
@@ -18,10 +18,11 @@ export function getReportModeConfig(mode: LifecycleMode): ReportModeConfig {
   if (mode === "perimenopause") return {
     summaryTitle: "Сводка изменений в перименопаузе",
     intro: "Соберите изменения кровотечений, симптомы, сон и фактические приёмы препаратов для разговора со специалистом.",
-    visibleKeys: ["periods", ...commonKeys],
-    defaultSelected: ["periods", ...commonDefaults],
+    visibleKeys: ["periods", "menopause", ...commonKeys],
+    defaultSelected: ["periods", "menopause", ...commonDefaults],
     labels: {
       periods: { label: "Кровотечения и изменения", hint: "Даты, интенсивность и важные отметки" },
+      menopause: { label: "Приливы, сон и настроение", hint: "Приливы, потливость и нагрузка симптомов" },
       context: { label: "Активность и дополнительные отметки", hint: "Факты по датам, без интерпретации" },
       patterns: { label: "Динамика симптомов", hint: "Частота по выбранному периоду" },
     },
@@ -30,9 +31,10 @@ export function getReportModeConfig(mode: LifecycleMode): ReportModeConfig {
   if (mode === "menopause_postmenopause") return {
     summaryTitle: "Сводка самочувствия после менопаузы",
     intro: "Соберите симптомы, сон, настроение и фактические приёмы назначенной терапии без календаря цикла.",
-    visibleKeys: commonKeys,
-    defaultSelected: commonDefaults,
+    visibleKeys: ["menopause", ...commonKeys],
+    defaultSelected: ["menopause", ...commonDefaults],
     labels: {
+      menopause: { label: "Приливы, сон и настроение", hint: "Приливы, потливость и нагрузка симптомов" },
       context: { label: "Активность и дополнительные отметки", hint: "Факты по датам, без интерпретации" },
       patterns: { label: "Динамика самочувствия", hint: "Частота симптомов по выбранному периоду" },
       intimacy: { label: "Урогенитальный и интимный комфорт", hint: "Приватно и только после вашего выбора" },

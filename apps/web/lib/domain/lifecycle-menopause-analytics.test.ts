@@ -85,3 +85,20 @@ test("limits the window and excludes future entries", () => {
   const analytics = buildMenopauseAnalytics(entries, "2026-08-17", { days: 7 });
   assert.equal(analytics.trackedDays, 1);
 });
+
+test("ranks hot flash triggers by the number of days they repeat", () => {
+  const entries = [
+    entry("2026-08-15", { menopause: { hotFlashCount: 4, hotFlashTriggers: ["Стресс", "Кофеин"] } }),
+    entry("2026-08-16", { menopause: { hotFlashCount: 6, hotFlashTriggers: ["Стресс", "Жара в помещении"] } }),
+    entry("2026-08-17", { menopause: { hotFlashCount: 3, hotFlashTriggers: ["Кофеин"] } }),
+  ];
+  const analytics = buildMenopauseAnalytics(entries, "2026-08-17");
+  assert.deepEqual(analytics.topTriggers.map((trigger) => trigger.name), ["Стресс", "Кофеин", "Жара в помещении"]);
+  assert.deepEqual(analytics.topTriggers.map((trigger) => trigger.days), [2, 2, 1]);
+});
+
+test("counts a day with only triggers as tracked", () => {
+  const analytics = buildMenopauseAnalytics([entry("2026-08-16", { menopause: { hotFlashTriggers: ["Стресс"] } })], "2026-08-17");
+  assert.equal(analytics.trackedDays, 1);
+  assert.equal(analytics.hotFlashDays, 0);
+});

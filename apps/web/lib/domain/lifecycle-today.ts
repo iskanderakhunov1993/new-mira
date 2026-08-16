@@ -42,18 +42,27 @@ function observationCard(mode: LifecycleMode, entries: DomainEntry[], today: str
 function menopauseCard(entries: DomainEntry[], today: string): TodayCard | undefined {
   const analytics = buildMenopauseAnalytics(entries, today);
   if (analytics.trackedDays === 0) return undefined;
+  const sincePeriod = analytics.daysSinceLastPeriod !== undefined ? `Без месячных — ${analytics.daysSinceLastPeriod} ${pluralDays(analytics.daysSinceLastPeriod)}. ` : "";
   if (analytics.hotFlashDays > 0) {
     const perDay = analytics.hotFlashPerDay !== undefined ? Math.round(analytics.hotFlashPerDay * 10) / 10 : undefined;
     return {
       kind: "observation",
       eyebrow: "По вашим отметкам",
       title: `Приливы: ${analytics.hotFlashTotal} за 14 дней`,
-      description: perDay !== undefined ? `В среднем ${perDay.toLocaleString("ru-RU")} в день за ${analytics.hotFlashDays} ${analytics.hotFlashDays === 1 ? "день" : "дней"}. Это наблюдение, а не медицинский вывод.` : "Продолжайте отмечать, чтобы видеть динамику.",
+      description: perDay !== undefined ? `${sincePeriod}В среднем ${perDay.toLocaleString("ru-RU")} в день за ${analytics.hotFlashDays} ${analytics.hotFlashDays === 1 ? "день" : "дней"}. Это наблюдение, а не медицинский вывод.` : `${sincePeriod}Продолжайте отмечать, чтобы видеть динамику.`,
       href: "/insights",
       tone: "pink",
     };
   }
-  return { kind: "observation", eyebrow: "По вашим отметкам", title: `${analytics.trackedDays} ${analytics.trackedDays === 1 ? "день" : "дней"} с отметками`, description: "Сон, настроение и самочувствие за 14 дней. Это наблюдение, а не медицинский вывод.", href: "/insights", tone: "pink" };
+  return { kind: "observation", eyebrow: "По вашим отметкам", title: `${analytics.trackedDays} ${analytics.trackedDays === 1 ? "день" : "дней"} с отметками`, description: `${sincePeriod}Сон, настроение и самочувствие за 14 дней. Это наблюдение, а не медицинский вывод.`, href: "/insights", tone: "pink" };
+}
+
+function pluralDays(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return "день";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "дня";
+  return "дней";
 }
 
 function pmsCard(entries: DomainEntry[], today: string): TodayCard | undefined {

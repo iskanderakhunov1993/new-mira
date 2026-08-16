@@ -28,6 +28,7 @@ const lifecycleDataSchema = z.object({
   menopause: z.object({
     hotFlashCount: z.number().int().min(0).max(50).optional(),
     hotFlashSeverity: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    hotFlashTriggers: z.array(z.string().max(80)).max(10).optional(),
     nightSweat: z.boolean().optional(),
     sleepQuality: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
     moodScore: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),

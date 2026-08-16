@@ -12,12 +12,13 @@ export type MenopauseAnalytics = {
   moodScore: number | undefined;
   brainFogDays: number;
   therapyDays: number;
+  topTriggers: { name: string; days: number }[];
   daysSinceLastPeriod: number | undefined;
   score: number | undefined;
 };
 
 function hasMenopauseData(data: LifecycleEntryData["menopause"]): boolean {
-  return Boolean(data && (data.hotFlashCount !== undefined || data.hotFlashSeverity !== undefined || data.nightSweat !== undefined || data.sleepQuality !== undefined || data.moodScore !== undefined || data.brainFog !== undefined || data.therapyTaken !== undefined));
+  return Boolean(data && (data.hotFlashCount !== undefined || data.hotFlashSeverity !== undefined || (data.hotFlashTriggers?.length ?? 0) > 0 || data.nightSweat !== undefined || data.sleepQuality !== undefined || data.moodScore !== undefined || data.brainFog !== undefined || data.therapyTaken !== undefined));
 }
 
 function dayLoad(data: NonNullable<LifecycleEntryData["menopause"]>): number {
@@ -52,6 +53,7 @@ export function buildMenopauseAnalytics<T extends DomainEntry>(entries: T[], tod
   const sleepQualities: number[] = [];
   const moodScores: number[] = [];
   const loads: number[] = [];
+  const triggerCounts = new Map<string, number>();
 
   for (const entry of relevant) {
     const data = entry.lifecycleData!.menopause!;
@@ -65,6 +67,9 @@ export function buildMenopauseAnalytics<T extends DomainEntry>(entries: T[], tod
     if (data.nightSweat) nightSweatNights += 1;
     if (data.brainFog) brainFogDays += 1;
     if (data.therapyTaken) therapyDays += 1;
+    for (const trigger of data.hotFlashTriggers ?? []) {
+      triggerCounts.set(trigger, (triggerCounts.get(trigger) ?? 0) + 1);
+    }
     loads.push(dayLoad(data));
   }
 
@@ -85,6 +90,7 @@ export function buildMenopauseAnalytics<T extends DomainEntry>(entries: T[], tod
     moodScore: average(moodScores),
     brainFogDays,
     therapyDays,
+    topTriggers: [...triggerCounts.entries()].map(([name, days]) => ({ name, days })).sort((a, b) => b.days - a.days),
     daysSinceLastPeriod: daysSinceLastPeriod !== undefined && daysSinceLastPeriod >= 0 ? daysSinceLastPeriod : undefined,
     score: loads.length >= 3 ? Math.round((loads.reduce((sum, value) => sum + value, 0) / loads.length) * 100) : undefined,
   };

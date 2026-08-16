@@ -22,6 +22,7 @@ export type LifecycleEntryData = {
   menopause?: {
     hotFlashCount?: number;
     hotFlashSeverity?: 1 | 2 | 3;
+    hotFlashTriggers?: string[];
     nightSweat?: boolean;
     sleepQuality?: 1 | 2 | 3;
     moodScore?: 1 | 2 | 3 | 4 | 5;
