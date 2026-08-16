@@ -22,3 +22,20 @@ test("adolescent mode gets a safe default goal and no contraception program", ()
   assert.equal(normalizeGoalForMode("adolescent", "avoid_pregnancy"), "learn_cycle_safely");
   assert.deepEqual(normalizeProgramsForMode("adolescent", ["pms", "contraception", "iron"]), ["pms", "iron"]);
 });
+
+test("keeps chronic condition programs across life stages where they matter", () => {
+  assert.deepEqual(normalizeProgramsForMode("cycle", ["pcos", "endometriosis", "hrt"]), ["pcos", "endometriosis"]);
+  assert.deepEqual(normalizeProgramsForMode("adolescent", ["pcos", "endometriosis"]), ["pcos", "endometriosis"]);
+  assert.deepEqual(normalizeProgramsForMode("perimenopause", ["pcos", "endometriosis", "hrt"]), ["pcos", "endometriosis", "hrt"]);
+});
+
+test("keeps endometriosis in pregnancy and postpartum, but not pcos", () => {
+  assert.deepEqual(normalizeProgramsForMode("pregnancy", ["pcos", "endometriosis"]), ["endometriosis"]);
+  assert.deepEqual(normalizeProgramsForMode("postpartum", ["pcos", "endometriosis"]), ["endometriosis"]);
+});
+
+test("previews removing chronic condition programs when they are not relevant", () => {
+  const preview = getLifecycleTransitionPreview("cycle", "pregnancy", "manage_symptoms", ["pcos", "endometriosis"]);
+  assert.deepEqual(preview.nextPrograms, ["endometriosis"]);
+  assert.deepEqual(preview.removedPrograms, ["pcos"]);
+});
