@@ -6,8 +6,7 @@ import { RegisterCta } from "@/components/PublicProductAnalytics";
 
 const links = [
   ["#how", "Как это работает"],
-  ["#signals", "Наблюдения"],
-  ["#doctor", "Для врача"],
+  ["#stages", "Периоды жизни"],
   ["#privacy", "Конфиденциальность"],
   ["/login", "Войти"],
 ];

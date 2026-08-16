@@ -28,6 +28,16 @@ test("keeps perimenopause recommendations free from cycle and fertility content"
   assert.ok(recommendations.every((item) => item.articleId.startsWith("perimenopause-")));
 });
 
+test("keeps menopause recommendations free from cycle and bleeding forecasts", () => {
+  const recommendations = buildKnowledgeRecommendations({
+    entries: [{ date: "2026-07-22", symptoms: ["Приливы жара", "Сухость во влагалище"] }],
+    today: "2026-07-22",
+    lifecycleMode: "menopause_postmenopause",
+  });
+  assert.deepEqual(recommendations.map((item) => item.articleId), ["menopause-2", "menopause-4", "menopause-1"]);
+  assert.ok(recommendations.every((item) => item.articleId.startsWith("menopause-")));
+});
+
 test("adolescent recommendations stay inside the first-cycle collection", () => {
   const recommendations = buildKnowledgeRecommendations({
     entries: [{ date: "2026-07-22", period: "heavy", pain: 6 }],

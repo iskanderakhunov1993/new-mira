@@ -10,11 +10,22 @@ test("diary replacement explicitly clears every optional entry field", () => {
   assert.equal(payload.pain, null);
   assert.equal(payload.notes, null);
   assert.equal(payload.medicationIntakes, null);
+  assert.equal(payload.lifecycleData, null);
   assert.deepEqual(payload.symptoms, []);
   assert.deepEqual(payload.painLocations, []);
   assert.deepEqual(payload.activityTypes, []);
   assert.equal(payload.periodStarted, false);
   assert.equal(payload.periodEnded, false);
+  assert.equal(entryUpdateSchema.safeParse(payload).success, true);
+});
+
+test("diary replacement preserves lifecycle facts when they are present", () => {
+  const payload = buildEntryReplacementPayload({
+    date: "2026-07-30",
+    lifecycleData: { menopause: { hotFlashCount: 2, nightSweat: true } },
+  });
+
+  assert.deepEqual(payload.lifecycleData, { menopause: { hotFlashCount: 2, nightSweat: true } });
   assert.equal(entryUpdateSchema.safeParse(payload).success, true);
 });
 

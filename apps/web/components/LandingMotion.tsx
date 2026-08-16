@@ -11,11 +11,22 @@ export function LandingMotion() {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const revealTargets = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
 
+    let frame = 0;
     const syncHeader = () => header?.classList.toggle("is-scrolled", window.scrollY > 18);
+    const scheduleHeaderSync = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        syncHeader();
+      });
+    };
     syncHeader();
-    window.addEventListener("scroll", syncHeader, { passive: true });
+    window.addEventListener("scroll", scheduleHeaderSync, { passive: true });
 
-    if (reduceMotion) return () => window.removeEventListener("scroll", syncHeader);
+    if (reduceMotion) return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleHeaderSync);
+    };
 
     root.classList.add("motion-ready");
     const observer = new IntersectionObserver((entries) => {
@@ -29,7 +40,8 @@ export function LandingMotion() {
     revealTargets.forEach((element) => observer.observe(element));
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", syncHeader);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleHeaderSync);
       root.classList.remove("motion-ready");
     };
   }, []);

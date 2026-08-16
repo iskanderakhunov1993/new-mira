@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/supabase/auth";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { carePrograms, lifecycleGoals } from "@/lib/domain/lifecycle-personalization";
+import { isLifecycleBaseStage, isLifecycleJourney } from "@/lib/domain/lifecycle-mode";
 
 export const runtime = "nodejs";
 
@@ -110,6 +111,9 @@ function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
   const healthStages = profile.healthStages.map((stage) => ({
     id: stage.id,
     kind: stage.kind,
+    baseKind: isLifecycleBaseStage(stage.baseKind) ? stage.baseKind : "cycle",
+    journeyKind: isLifecycleJourney(stage.journeyKind) ? stage.journeyKind : undefined,
+    returnToKind: isLifecycleBaseStage(stage.returnToKind) ? stage.returnToKind : undefined,
     startedOn: stage.startedOn.toISOString().slice(0, 10),
     endedOn: stage.endedOn?.toISOString().slice(0, 10),
     source: stage.source,
@@ -161,6 +165,7 @@ function serializeProfile(profile: Awaited<ReturnType<typeof loadProfile>>) {
       symptoms: entry.symptoms,
       symptomIntensity: entry.symptomIntensity ?? undefined,
       medicationIntakes: entry.medicationIntakes ?? undefined,
+      lifecycleData: entry.lifecycleData ?? undefined,
       activityTypes: entry.activityTypes,
       contraceptionMethod: entry.contraceptionMethod ?? undefined,
       contraceptionStatus: entry.contraceptionStatus ?? undefined,

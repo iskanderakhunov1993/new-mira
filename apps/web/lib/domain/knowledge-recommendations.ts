@@ -26,6 +26,12 @@ const perimenopauseFallback: KnowledgeRecommendation[] = [
   { articleId: "perimenopause-3", reason: "Сон и настроение" },
 ];
 
+const menopauseFallback: KnowledgeRecommendation[] = [
+  { articleId: "menopause-1", reason: "О вашем текущем периоде жизни" },
+  { articleId: "menopause-2", reason: "Как наблюдать приливы" },
+  { articleId: "menopause-3", reason: "Сон, настроение и энергия" },
+];
+
 const adolescentFallback: KnowledgeRecommendation[] = [
   { articleId: "adolescent-1", reason: "Полезно для начала" },
   { articleId: "adolescent-2", reason: "О первых циклах простыми словами" },
@@ -65,7 +71,15 @@ export function buildKnowledgeRecommendations(options: { entries: DomainEntry[];
     return result.slice(0, 3);
   }
 
-  if (options.lifecycleMode === "perimenopause" || options.lifecycleMode === "menopause_postmenopause") {
+  if (options.lifecycleMode === "menopause_postmenopause") {
+    if (symptoms.has("Приливы жара") || symptoms.has("Ночная потливость")) add({ articleId: "menopause-2", reason: "По сегодняшней отметке самочувствия" });
+    if (symptoms.has("Перепады настроения") || symptoms.has("Усталость") || todayEntry?.sleepHours !== undefined) add({ articleId: "menopause-3", reason: "По вашим отметкам сна и настроения" });
+    if (symptoms.has("Сухость во влагалище")) add({ articleId: "menopause-4", reason: "По сегодняшней отметке комфорта" });
+    menopauseFallback.forEach(add);
+    return result.slice(0, 3);
+  }
+
+  if (options.lifecycleMode === "perimenopause") {
     if (symptoms.has("Приливы жара") || symptoms.has("Ночная потливость")) add({ articleId: "perimenopause-2", reason: "По сегодняшней отметке самочувствия" });
     if (symptoms.has("Перепады настроения") || symptoms.has("Усталость") || todayEntry?.sleepHours !== undefined) add({ articleId: "perimenopause-3", reason: "По вашим отметкам сна и настроения" });
     if (todayEntry?.period === "heavy") add({ articleId: "perimenopause-4", reason: "По отметке кровотечения" });

@@ -15,7 +15,7 @@ export const lifecycleGoals = [
 
 export type LifecycleGoal = typeof lifecycleGoals[number];
 
-export const carePrograms = ["pms", "contraception", "medication", "migraine", "iron", "hrt"] as const;
+export const carePrograms = ["pms", "contraception", "medication", "migraine", "iron", "hrt", "pcos", "endometriosis"] as const;
 export type CareProgram = typeof carePrograms[number];
 
 export const lifecycleGoalCopy: Record<LifecycleGoal, { label: string; description: string }> = {
@@ -38,6 +38,8 @@ export const careProgramCopy: Record<CareProgram, { label: string; description: 
   migraine: { label: "Мигрень", description: "Приступы, цикл и принятые препараты." },
   iron: { label: "Железо", description: "Курс, переносимость и сохранение слабости." },
   hrt: { label: "Гормональная терапия", description: "Назначенная терапия и изменения самочувствия." },
+  pcos: { label: "СПКЯ", description: "Цикл, симптомы и наблюдения при подтверждённом или предполагаемом СПКЯ." },
+  endometriosis: { label: "Эндометриоз", description: "Боль, цикл и симптомы для спокойной подготовки к приёму врача." },
 };
 
 const goalsByMode: Record<LifecycleMode, readonly LifecycleGoal[]> = {
@@ -51,13 +53,13 @@ const goalsByMode: Record<LifecycleMode, readonly LifecycleGoal[]> = {
 };
 
 const programsByMode: Record<LifecycleMode, readonly CareProgram[]> = {
-  adolescent: ["pms", "medication", "migraine", "iron"],
-  cycle: ["pms", "contraception", "medication", "migraine", "iron"],
-  trying_to_conceive: ["medication", "migraine", "iron"],
-  pregnancy: ["medication", "migraine", "iron"],
-  postpartum: ["medication", "migraine", "iron"],
-  perimenopause: ["medication", "migraine", "iron", "hrt"],
-  menopause_postmenopause: ["medication", "migraine", "iron", "hrt"],
+  adolescent: ["pms", "medication", "migraine", "iron", "pcos", "endometriosis"],
+  cycle: ["pms", "contraception", "medication", "migraine", "iron", "pcos", "endometriosis"],
+  trying_to_conceive: ["medication", "migraine", "iron", "pcos", "endometriosis"],
+  pregnancy: ["medication", "migraine", "iron", "endometriosis"],
+  postpartum: ["medication", "migraine", "iron", "endometriosis"],
+  perimenopause: ["medication", "migraine", "iron", "hrt", "pcos", "endometriosis"],
+  menopause_postmenopause: ["medication", "migraine", "iron", "hrt", "pcos", "endometriosis"],
 };
 
 export function getGoalsForMode(mode: LifecycleMode) { return goalsByMode[mode]; }
