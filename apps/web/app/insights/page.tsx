@@ -43,6 +43,7 @@ import { resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecyc
 import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
 import { buildMenopauseAnalytics } from "@/lib/domain/lifecycle-menopause-analytics";
+import { buildMenopauseCorrelations, correlationCopy } from "@/lib/domain/lifecycle-menopause-correlations";
 import { buildPmsAnalytics } from "@/lib/domain/pms-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import styles from "./insights.module.css";
@@ -213,6 +214,7 @@ export default function InsightsPage() {
   const lifecycle = getLifecycleExperience(profile?.lifecycle?.active).forInsights();
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
   const menopauseAnalytics = useMemo(() => buildMenopauseAnalytics(entries, new Date().toISOString().slice(0, 10)), [entries]);
+  const menopauseCorrelations = useMemo(() => buildMenopauseCorrelations(entries, new Date().toISOString().slice(0, 10)), [entries]);
   const pmsAnalytics = useMemo(() => buildPmsAnalytics(entries, new Date().toISOString().slice(0, 10)), [entries]);
   const hasPmsProgram = Boolean(profile?.carePrograms?.includes("pms"));
   const observationCopy = observationModeCopy(lifecycleMode);
@@ -298,6 +300,22 @@ export default function InsightsPage() {
                     <div className={styles.confidenceRow}><div><strong>{menopauseAnalytics.hotFlashTotal} приливов за {menopauseAnalytics.hotFlashDays} дней</strong><span>{menopauseAnalytics.nightSweatNights} ночей с потливостью · {menopauseAnalytics.brainFogDays} дней с туманом в голове</span></div><Progress className={styles.confidenceProgress} value={menopauseAnalytics.score}><ProgressLabel>Симптомная нагрузка</ProgressLabel><ProgressValue>{(_formattedValue, value) => `${value ?? 0} из 100`}</ProgressValue></Progress></div>
                     <Accordion className={styles.evidenceAccordion}><AccordionItem value="evidence"><AccordionTrigger className={styles.evidenceTrigger}>Что Mira учитывает</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>Приливы</strong>{menopauseAnalytics.hotFlashDays ? `${menopauseAnalytics.hotFlashTotal} за ${menopauseAnalytics.hotFlashDays} дней, в среднем ${menopauseAnalytics.hotFlashPerDay !== undefined ? Math.round(menopauseAnalytics.hotFlashPerDay * 10) / 10 : "—"} в день.` : "Отметок о приливах пока нет."}</p><p><strong>Сон и настроение</strong>{menopauseAnalytics.sleepQuality !== undefined || menopauseAnalytics.moodScore !== undefined ? "Средние значения по вашим отметкам за 14 дней." : "Отметок о сне и настроении пока нет."}</p><p><strong>Терапия</strong>{menopauseAnalytics.therapyDays ? `Приём отмечен в ${menopauseAnalytics.therapyDays} ${menopauseAnalytics.therapyDays === 1 ? "день" : "днях"}.` : "Отметок о терапии пока нет."}</p></AccordionContent></AccordionItem></Accordion>
                   </CardContent>}
+                  <CardFooter className={styles.primaryFooter}><Link className={styles.primaryCta} href="/diary?section=menopause">Добавить отметку <ArrowRight /></Link></CardFooter>
+                </Card>
+              </section>}
+              {menopauseCorrelations.observed.length > 0 && <section aria-labelledby="menopause-correlations-heading" className={styles.feedSection}>
+                <div className={styles.sectionHeading}><div><small>Связи между симптомами</small><h2 id="menopause-correlations-heading">Что связано в ваших отметках</h2></div></div>
+                <Card className={styles.primaryCard}>
+                  <CardHeader className={styles.primaryHeader}>
+                    <Badge className={styles.patternBadge} variant="secondary">По вашим отметкам</Badge>
+                    <CardTitle className={styles.primaryTitle}>Наблюдаемые связи за {menopauseCorrelations.windowDays} дней</CardTitle>
+                    <CardDescription className={styles.primaryDescription}>Сравнение ваших дней по трём парам симптомов. Это наблюдение о закономерности, а не вывод о причине.</CardDescription>
+                    <CardAction className={styles.primaryIcon}><HeartPulse /></CardAction>
+                  </CardHeader>
+                  <CardContent className={styles.primaryContent}>
+                    <div className={styles.secondaryList}>{menopauseCorrelations.observed.map((item) => { const copy = correlationCopy(item.key); const scale = item.key === "nightSweatSleep" ? "качество сна" : "настроение"; const lower = item.direction === "worse"; return <div className={styles.secondaryInsight} key={item.key}><span className={styles.secondaryPattern}><Lightbulb /></span><span><small>{lower ? `${copy.withLabel} ${scale} отмечалось ниже` : `${copy.withLabel} ${scale} отмечалось выше`} · {item.withDays} против {item.withoutDays} дней</small><strong>{copy.title}</strong></span></div>; })}</div>
+                    <Accordion className={styles.evidenceAccordion}><AccordionItem value="correlation-evidence"><AccordionTrigger className={styles.evidenceTrigger}>Как Mira считает связи</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>Метод</strong>Mira сравнивает средние значения в ваших днях: качество сна в ночи с потливостью и без неё, настроение в дни с частыми и редкими приливами, настроение в дни с плохим и хорошим сном. Нужно не меньше трёх дней в каждой группе.</p><p><strong>Ограничение</strong>Связь не означает причину. Для оценки причин и лечения нужен врач.</p></AccordionContent></AccordionItem></Accordion>
+                  </CardContent>
                   <CardFooter className={styles.primaryFooter}><Link className={styles.primaryCta} href="/diary?section=menopause">Добавить отметку <ArrowRight /></Link></CardFooter>
                 </Card>
               </section>}
