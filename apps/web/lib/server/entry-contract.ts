@@ -29,6 +29,9 @@ const lifecycleDataSchema = z.object({
     hotFlashCount: z.number().int().min(0).max(50).optional(),
     hotFlashSeverity: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
     nightSweat: z.boolean().optional(),
+    sleepQuality: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    moodScore: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
+    brainFog: z.boolean().optional(),
     therapyTaken: z.boolean().optional(),
   }).strict().optional(),
 }).strict();

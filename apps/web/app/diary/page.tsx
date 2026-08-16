@@ -9,7 +9,7 @@ import { MEDICATION_EFFECT_LABELS, MEDICATION_REASON_LABELS, type MedicationEffe
 import { symptomGroups, SymptomIcon } from "@/lib/symptom-catalog";
 import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 
-type Section = "period" | "symptoms" | "mood" | "sleep" | "notes" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements";
+type Section = "period" | "symptoms" | "mood" | "sleep" | "notes" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "menopause";
 
 const contextGroupIds = new Set(["intimacy", "lifestyle", "contraception", "tests"]);
 const contextOptions = new Set(symptomGroups.filter((group) => contextGroupIds.has(group.id)).flatMap((group) => group.options));
@@ -86,6 +86,13 @@ function DiaryContent() {
   const [medicationPrescribed, setMedicationPrescribed] = useState(false);
   const [mood, setMood] = useState<CycleEntry["mood"]>();
   const [sleepHours, setSleepHours] = useState<number>();
+  const [hotFlashCount, setHotFlashCount] = useState<number | "">("");
+  const [hotFlashSeverity, setHotFlashSeverity] = useState<1 | 2 | 3>();
+  const [nightSweat, setNightSweat] = useState(false);
+  const [sleepQuality, setSleepQuality] = useState<1 | 2 | 3>();
+  const [moodScore, setMoodScore] = useState<1 | 2 | 3 | 4 | 5>();
+  const [brainFog, setBrainFog] = useState(false);
+  const [therapyTaken, setTherapyTaken] = useState(false);
   const [notes, setNotes] = useState("");
   const [waterMl, setWaterMl] = useState(0);
   const [weightKg, setWeightKg] = useState<number | "">("");
@@ -118,13 +125,16 @@ function DiaryContent() {
       setSymptoms([...new Set([...(entry?.symptoms ?? []), ...structuredMarks])]); setSymptomIntensity(entry?.symptomIntensity ?? {});
       setMedicationIntakes(entry?.medicationIntakes ?? []);
       setMood(entry?.mood); setSleepHours(entry?.sleepHours); setNotes(entry?.notes ?? ""); setSaved(false);
+      const menopause = entry?.lifecycleData?.menopause;
+      setHotFlashCount(menopause?.hotFlashCount ?? ""); setHotFlashSeverity(menopause?.hotFlashSeverity); setNightSweat(Boolean(menopause?.nightSweat));
+      setSleepQuality(menopause?.sleepQuality); setMoodScore(menopause?.moodScore); setBrainFog(Boolean(menopause?.brainFog)); setTherapyTaken(Boolean(menopause?.therapyTaken));
       setWaterMl(entry?.waterMl ?? 0); setWeightKg(entry?.weightKg ?? currentProfile?.weightKg ?? ""); setBasalTemperature(entry?.basalTemperature ?? ""); setOpenChart(null);
     }).catch(() => setProfile(null));
     return () => { cancelled = true; };
   }, [date]);
 
   useEffect(() => {
-    if (!requested || requested === "symptoms" || !["period", "mood", "sleep", "notes", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "contraception", "tests", "feeding", "measurements"].includes(requested)) return;
+    if (!requested || requested === "symptoms" || !["period", "mood", "sleep", "notes", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "contraception", "tests", "feeding", "measurements", "menopause"].includes(requested)) return;
     const timer = window.setTimeout(() => document.getElementById(`diary-${requested}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     return () => window.clearTimeout(timer);
   }, [requested]);
@@ -184,7 +194,17 @@ function DiaryContent() {
     const pick = <const T extends string>(mapping: Record<string, T>) => Object.entries(mapping).find(([label]) => symptoms.includes(label))?.[1];
     const activityTypes = symptomGroups.find((group) => group.id === "lifestyle")!.options.filter((item) => symptoms.includes(item));
     const generalSymptoms = symptoms.filter((item) => !contextOptions.has(item));
-    let updated = await saveEntry({ date, period, periodClots: period ? periodClots || undefined : undefined, periodLeak: period ? periodLeak || undefined : undefined, periodNightChange: period ? periodNightChange || undefined : undefined, periodHourlyChange: period ? periodHourlyChange || undefined : undefined, pain: pain || undefined, painLocations: pain && painLocations.length ? painLocations : undefined, painTypes: pain && painTypes.length ? painTypes : undefined, painImpact: pain ? painImpact : undefined, symptoms: generalSymptoms, symptomIntensity: Object.keys(symptomIntensity).length ? symptomIntensity : undefined, medicationIntakes: medicationIntakes.length ? medicationIntakes : undefined, activityTypes, contraceptionMethod: pick({ "Таблетки": "pill", "Кольцо": "ring", "Пластырь": "patch", "ВМС": "iud", "Имплант": "implant", "Инъекция": "injection", "Презерватив": "condom", "Другой метод": "other" }) ?? null, contraceptionStatus: pick({ "Принято вовремя": "on_time", "Пропуск": "missed", "Смена метода": "changed", "Отмена": "stopped" }) ?? null, pregnancyTest: pick({ "Тест на беременность: отрицательный": "negative", "Тест на беременность: положительный": "positive" }) ?? null, ovulationTest: pick({ "Тест на овуляцию: отрицательный": "negative", "Тест на овуляцию: положительный": "positive" }) ?? null, sexualActivity: pick({ "Секса не было": "none", "Секс с защитой": "protected", "Секс без защиты": "unprotected" }) ?? null, sexualComfort: pick({ "Комфортно": "comfortable", "Сухость": "dryness", "Боль во время секса": "pain", "Кровь после секса": "bleeding" }) ?? null, mood, sleepHours, waterMl: waterMl || undefined, weightKg: numericWeight, basalTemperature: basalTemperature === "" ? undefined : basalTemperature, notes: notes.trim() || undefined }, { replace: true });
+    const menopauseData = {
+      ...(hotFlashCount !== "" ? { hotFlashCount } : {}),
+      ...(hotFlashSeverity !== undefined ? { hotFlashSeverity } : {}),
+      ...(nightSweat ? { nightSweat } : {}),
+      ...(sleepQuality !== undefined ? { sleepQuality } : {}),
+      ...(moodScore !== undefined ? { moodScore } : {}),
+      ...(brainFog ? { brainFog } : {}),
+      ...(therapyTaken ? { therapyTaken } : {}),
+    };
+    const lifecycleData = Object.keys(menopauseData).length ? { menopause: menopauseData } : undefined;
+    let updated = await saveEntry({ date, period, periodClots: period ? periodClots || undefined : undefined, periodLeak: period ? periodLeak || undefined : undefined, periodNightChange: period ? periodNightChange || undefined : undefined, periodHourlyChange: period ? periodHourlyChange || undefined : undefined, pain: pain || undefined, painLocations: pain && painLocations.length ? painLocations : undefined, painTypes: pain && painTypes.length ? painTypes : undefined, painImpact: pain ? painImpact : undefined, symptoms: generalSymptoms, symptomIntensity: Object.keys(symptomIntensity).length ? symptomIntensity : undefined, medicationIntakes: medicationIntakes.length ? medicationIntakes : undefined, activityTypes, contraceptionMethod: pick({ "Таблетки": "pill", "Кольцо": "ring", "Пластырь": "patch", "ВМС": "iud", "Имплант": "implant", "Инъекция": "injection", "Презерватив": "condom", "Другой метод": "other" }) ?? null, contraceptionStatus: pick({ "Принято вовремя": "on_time", "Пропуск": "missed", "Смена метода": "changed", "Отмена": "stopped" }) ?? null, pregnancyTest: pick({ "Тест на беременность: отрицательный": "negative", "Тест на беременность: положительный": "positive" }) ?? null, ovulationTest: pick({ "Тест на овуляцию: отрицательный": "negative", "Тест на овуляцию: положительный": "positive" }) ?? null, sexualActivity: pick({ "Секса не было": "none", "Секс с защитой": "protected", "Секс без защиты": "unprotected" }) ?? null, sexualComfort: pick({ "Комфортно": "comfortable", "Сухость": "dryness", "Боль во время секса": "pain", "Кровь после секса": "bleeding" }) ?? null, mood, sleepHours, waterMl: waterMl || undefined, weightKg: numericWeight, basalTemperature: basalTemperature === "" ? undefined : basalTemperature, notes: notes.trim() || undefined, lifecycleData }, { replace: true });
     if (numericWeight) updated = await saveProfile({ weightKg: numericWeight });
     setProfile(updated);
     setSaved(true); window.setTimeout(() => setSaved(false), 2400);
@@ -242,6 +262,19 @@ function DiaryContent() {
           <div className="state-slider-heading"><h3>Интенсивность боли</h3><strong>{pain === 0 ? "Нет" : `${pain} из 10`}</strong></div><input className="pain-range" type="range" min="0" max="10" value={pain} onInput={(event) => setPain(Number(event.currentTarget.value))} onChange={(event) => setPain(Number(event.target.value))} /><div className="range-labels"><span>Нет</span><span>Очень сильная</span></div>
           {pain > 0 && <div className="pain-details"><h3>Где болит?</h3><div className="p0-choice-row">{painLocationOptions.map((item) => <button className={painLocations.includes(item) ? "selected" : ""} type="button" onClick={() => toggleListValue(item, setPainLocations)} key={item}>{item}</button>)}</div><h3>Какая боль?</h3><div className="p0-choice-row">{painTypeOptions.map((item) => <button className={painTypes.includes(item) ? "selected" : ""} type="button" onClick={() => toggleListValue(item, setPainTypes)} key={item}>{item}</button>)}</div><h3>Как повлияла на день?</h3><div className="pain-impact"><button className={painImpact === "none" ? "selected" : ""} type="button" onClick={() => setPainImpact("none")}>Не мешала</button><button className={painImpact === "some" ? "selected" : ""} type="button" onClick={() => setPainImpact("some")}>Было сложнее</button><button className={painImpact === "strong" ? "selected" : ""} type="button" onClick={() => setPainImpact("strong")}>Помешала делам</button></div></div>}
           {(periodHourlyChange || pain >= 7 || painImpact === "strong") && <aside className="p0-attention"><CircleAlert /><div><strong>Эту запись стоит обсудить со специалистом</strong><p>{periodHourlyChange ? "Вы отметили необходимость менять средство каждый час несколько часов подряд. " : ""}{pain >= 7 || painImpact === "strong" ? "Сильная боль или боль, мешающая обычным делам, заслуживает медицинской оценки. " : ""}Mira показывает факт из вашей записи и не определяет причину.</p></div></aside>}
+        </section>}
+        {allows("menopause") && <section className="state-card state-menopause" id="diary-menopause">
+          <div className="state-card-title"><span><Thermometer /></span><div><h2>Приливы и менопауза</h2><p>Короткая запись за выбранный день</p></div></div>
+          <div className="state-slider-heading"><h3>Приливов сегодня</h3><strong>{hotFlashCount === "" ? "—" : `${hotFlashCount} ${hotFlashCount === 1 ? "раз" : hotFlashCount >= 2 && hotFlashCount <= 4 ? "раза" : "раз"}`}</strong></div>
+          <div className="compact-sleep"><button type="button" aria-label="Убавить количество приливов" onClick={() => setHotFlashCount(Math.max(0, (hotFlashCount === "" ? 0 : hotFlashCount) - 1))}>−</button><strong>{hotFlashCount === "" ? "—" : hotFlashCount}</strong><button type="button" aria-label="Добавить прилив" onClick={() => setHotFlashCount(Math.min(50, (hotFlashCount === "" ? 0 : hotFlashCount) + 1))}>+</button></div>
+          {hotFlashCount !== "" && <><h3>Обычная интенсивность</h3><div className="p0-choice-row">{[1, 2, 3].map((level) => <button className={hotFlashSeverity === level ? "selected" : ""} type="button" onClick={() => setHotFlashSeverity(level as 1 | 2 | 3)} key={level}>{level === 1 ? "Лёгкие" : level === 2 ? "Умеренные" : "Сильные"}</button>)}</div></>}
+          <div className="p0-toggle-grid">
+            <button className={nightSweat ? "selected" : ""} type="button" onClick={() => setNightSweat((value) => !value)}><Check />Ночная потливость</button>
+            <button className={brainFog ? "selected" : ""} type="button" onClick={() => setBrainFog((value) => !value)}><Check />Туман в голове</button>
+            <button className={therapyTaken ? "selected" : ""} type="button" onClick={() => setTherapyTaken((value) => !value)}><Check />Терапия принята</button>
+          </div>
+          <h3>Качество сна</h3><div className="p0-choice-row">{[1, 2, 3].map((level) => <button className={sleepQuality === level ? "selected" : ""} type="button" onClick={() => setSleepQuality(level as 1 | 2 | 3)} key={level}>{level === 1 ? "Плохой" : level === 2 ? "Средний" : "Хороший"}</button>)}</div>
+          <h3>Настроение</h3><div className="p0-choice-row">{[1, 2, 3, 4, 5].map((score) => <button className={moodScore === score ? "selected" : ""} type="button" aria-label={`Настроение ${score} из 5`} onClick={() => setMoodScore(score as 1 | 2 | 3 | 4 | 5)} key={score}>{score}</button>)}</div>
         </section>}
         {allows("mood") && (matches("настроение") || matches("тяжело") || matches("спокойно") || matches("хорошо")) && <section className="state-card state-mood" id="diary-mood"><div className="state-card-title"><span><Smile /></span><div><h2>Настроение</h2><p>Как вы ощущали себя большую часть дня?</p></div></div><div className="state-chips mood-chips">{moodOptions.map((item) => <button className={mood === item.value ? "selected" : ""} type="button" onClick={() => setMood(item.value)} key={item.value}><i><SymptomIcon label={item.label} /></i>{item.label}</button>)}</div></section>}
         {[...primarySymptomGroups, ...(showAdditionalSections ? additionalSymptomGroups : [])].map((group) => { const Icon = group.icon; const options = normalizedQuery && matches(group.title) ? modeSymptomGroups.find((item) => item.id === group.id)!.options : group.options; const selectedInGroup = group.options.filter((item) => symptoms.includes(item) && !emptyGroupOptions.includes(item)); return <section className={`state-card state-group ${group.tone}`} id={group.id === "symptoms" ? "diary-symptoms" : `diary-${group.id}`} key={group.id}><div className="state-card-title"><span><Icon /></span><div><h2>{group.title}</h2><p>{group.description}</p></div></div><div className="state-chips grouped-chips">{options.map((item) => <button className={symptoms.includes(item) ? "selected" : ""} type="button" onClick={() => toggleSymptom(item)} key={item}><i><SymptomIcon label={item} /></i>{item}</button>)}</div>{intensityGroupIds.has(group.id) && selectedInGroup.length > 0 && <div className="symptom-intensity-list"><h3>Интенсивность <small>необязательно</small></h3>{selectedInGroup.map((item) => <div key={item}><span>{item}</span><div>{([1, 2, 3] as const).map((level) => <button className={symptomIntensity[item] === level ? "selected" : ""} type="button" aria-label={`${item}: ${level === 1 ? "слабо" : level === 2 ? "средне" : "сильно"}`} onClick={() => setIntensity(item, level)} key={level}>{level === 1 ? "Слабо" : level === 2 ? "Средне" : "Сильно"}</button>)}</div></div>)}</div>}</section>; })}

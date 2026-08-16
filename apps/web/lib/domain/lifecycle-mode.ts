@@ -79,7 +79,7 @@ export function journeyIsAvailableForBase(baseKind: LifecycleBaseStage, journeyK
   return true;
 }
 
-export type LifecycleDiarySection = "period" | "symptoms" | "mood" | "sleep" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "notes";
+export type LifecycleDiarySection = "period" | "symptoms" | "mood" | "sleep" | "digestion" | "discharge" | "energy" | "intimacy" | "medication" | "lifestyle" | "contraception" | "tests" | "feeding" | "measurements" | "menopause" | "notes";
 export type LifecycleQuickActionIcon = "period" | "symptoms" | "concern" | "tests" | "temperature" | "medication" | "mood" | "sleep" | "feeding";
 export type LifecycleQuickAction = { id: string; label: string; href: string; icon: LifecycleQuickActionIcon };
 
@@ -175,24 +175,24 @@ export const lifecycleModeDefinitions: Record<LifecycleMode, LifecycleModeDefini
   perimenopause: {
     label: "Перименопауза", shortLabel: "Перименопауза", description: "Сон, настроение, приливы и изменения цикла — без фокуса на овуляции.",
     todayTitle: "Самочувствие в перименопаузе", todayDescription: "Отмечайте симптомы и кровотечения, если это важно вам. Прогноз месячных не является главным.",
-    diarySections: ["period", "symptoms", "mood", "sleep", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "measurements", "notes"],
+    diarySections: ["period", "symptoms", "mood", "sleep", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "measurements", "menopause", "notes"],
     quickActions: [
-      { id: "hot-flash", label: "Прилив", href: "/diary?section=symptoms", icon: "symptoms" },
-      { id: "sleep", label: "Сон", href: "/diary?section=sleep", icon: "sleep" },
-      { id: "mood", label: "Настроение", href: "/diary?section=mood", icon: "mood" },
-      { id: "therapy", label: "Терапия", href: "/diary?section=medication", icon: "medication" },
+      { id: "hot-flash", label: "Прилив", href: "/diary?section=menopause", icon: "symptoms" },
+      { id: "sleep", label: "Сон", href: "/diary?section=menopause", icon: "sleep" },
+      { id: "mood", label: "Настроение", href: "/diary?section=menopause", icon: "mood" },
+      { id: "therapy", label: "Терапия", href: "/diary?section=menopause", icon: "medication" },
     ],
     quickFeelings: ["Приливы жара", "Ночная потливость", "Усталость", "Перепады настроения"], supportsCycleForecast: false, allowsCycleHistory: true, supportsFertilityTools: false, supportsBasalTemperature: false, supportsPregnancyTest: true, analyticsFocus: "observations",
   },
   menopause_postmenopause: {
     label: "Менопауза и после", shortLabel: "Менопауза", description: "Сон, приливы, настроение, здоровье и лекарства без календаря цикла.",
     todayTitle: "Самочувствие сегодня", todayDescription: "Собирайте спокойную личную картину: симптомы, сон, активность и заметки.",
-    diarySections: ["symptoms", "mood", "sleep", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "measurements", "notes"],
+    diarySections: ["symptoms", "mood", "sleep", "digestion", "discharge", "energy", "intimacy", "medication", "lifestyle", "measurements", "menopause", "notes"],
     quickActions: [
-      { id: "hot-flash", label: "Прилив", href: "/diary?section=symptoms", icon: "symptoms" },
-      { id: "sleep", label: "Сон", href: "/diary?section=sleep", icon: "sleep" },
-      { id: "mood", label: "Настроение", href: "/diary?section=mood", icon: "mood" },
-      { id: "therapy", label: "Терапия", href: "/diary?section=medication", icon: "medication" },
+      { id: "hot-flash", label: "Прилив", href: "/diary?section=menopause", icon: "symptoms" },
+      { id: "sleep", label: "Сон", href: "/diary?section=menopause", icon: "sleep" },
+      { id: "mood", label: "Настроение", href: "/diary?section=menopause", icon: "mood" },
+      { id: "therapy", label: "Терапия", href: "/diary?section=menopause", icon: "medication" },
     ],
     quickFeelings: ["Приливы жара", "Ночная потливость", "Усталость", "Перепады настроения"], supportsCycleForecast: false, allowsCycleHistory: false, supportsFertilityTools: false, supportsBasalTemperature: false, supportsPregnancyTest: false, analyticsFocus: "observations",
   },

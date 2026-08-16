@@ -1,6 +1,7 @@
 import type { DomainEntry } from "./types";
 import type { LifecycleMode } from "./lifecycle-mode";
 import type { TodayCard } from "./today-cards";
+import { buildMenopauseAnalytics } from "./lifecycle-menopause-analytics";
 
 type LifecycleTodayInput = {
   mode: LifecycleMode;
@@ -36,6 +37,23 @@ function observationCard(mode: LifecycleMode, entries: DomainEntry[], today: str
   return { kind: "observation", eyebrow: "По вашим отметкам", title: `${top[0]} — ${top[1]} раза`, description: `Повторилось за ${period}. Это наблюдение, а не медицинский вывод.`, href: "/insights", tone: "pink" };
 }
 
+function menopauseCard(entries: DomainEntry[], today: string): TodayCard | undefined {
+  const analytics = buildMenopauseAnalytics(entries, today);
+  if (analytics.trackedDays === 0) return undefined;
+  if (analytics.hotFlashDays > 0) {
+    const perDay = analytics.hotFlashPerDay !== undefined ? Math.round(analytics.hotFlashPerDay * 10) / 10 : undefined;
+    return {
+      kind: "observation",
+      eyebrow: "По вашим отметкам",
+      title: `Приливы: ${analytics.hotFlashTotal} за 14 дней`,
+      description: perDay !== undefined ? `В среднем ${perDay.toLocaleString("ru-RU")} в день за ${analytics.hotFlashDays} ${analytics.hotFlashDays === 1 ? "день" : "дней"}. Это наблюдение, а не медицинский вывод.` : "Продолжайте отмечать, чтобы видеть динамику.",
+      href: "/insights",
+      tone: "pink",
+    };
+  }
+  return { kind: "observation", eyebrow: "По вашим отметкам", title: `${analytics.trackedDays} ${analytics.trackedDays === 1 ? "день" : "дней"} с отметками`, description: "Сон, настроение и самочувствие за 14 дней. Это наблюдение, а не медицинский вывод.", href: "/insights", tone: "pink" };
+}
+
 export function buildLifecycleTodayCards(input: LifecycleTodayInput): TodayCard[] {
   if (input.mode === "cycle") return input.cycleCards;
   if (input.mode === "adolescent" || input.mode === "trying_to_conceive") {
@@ -43,5 +61,6 @@ export function buildLifecycleTodayCards(input: LifecycleTodayInput): TodayCard[
     return [...cycle, readingCards[input.mode]!];
   }
   const observation = observationCard(input.mode, input.entries, input.today);
-  return [...(observation ? [observation] : []), readingCards[input.mode]!];
+  const menopause = input.mode === "perimenopause" || input.mode === "menopause_postmenopause" ? menopauseCard(input.entries, input.today) : undefined;
+  return [...(menopause ? [menopause] : []), ...(observation ? [observation] : []), readingCards[input.mode]!];
 }

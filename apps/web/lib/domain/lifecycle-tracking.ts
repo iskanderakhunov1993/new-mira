@@ -23,6 +23,9 @@ export type LifecycleEntryData = {
     hotFlashCount?: number;
     hotFlashSeverity?: 1 | 2 | 3;
     nightSweat?: boolean;
+    sleepQuality?: 1 | 2 | 3;
+    moodScore?: 1 | 2 | 3 | 4 | 5;
+    brainFog?: boolean;
     therapyTaken?: boolean;
   };
 };

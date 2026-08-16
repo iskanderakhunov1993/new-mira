@@ -129,6 +129,14 @@ function buildLocalDemoProfile(): MiraProfile {
     { date: localDate(-1), weightKg: 61.8, basalTemperature: 36.55 },
     { date: localDate(0), weightKg: 61.6, basalTemperature: 36.62 },
   );
+  entries.push(
+    { date: localDate(-13), lifecycleData: { menopause: { hotFlashCount: 5, hotFlashSeverity: 2, nightSweat: true, sleepQuality: 2, moodScore: 3, brainFog: true } } },
+    { date: localDate(-11), lifecycleData: { menopause: { hotFlashCount: 3, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4 } } },
+    { date: localDate(-9), lifecycleData: { menopause: { hotFlashCount: 7, hotFlashSeverity: 3, nightSweat: true, sleepQuality: 1, moodScore: 2, brainFog: true, therapyTaken: true } } },
+    { date: localDate(-8), lifecycleData: { menopause: { hotFlashCount: 4, hotFlashSeverity: 2, sleepQuality: 2, moodScore: 3 } } },
+    { date: localDate(-7), lifecycleData: { menopause: { hotFlashCount: 2, hotFlashSeverity: 1, nightSweat: false, sleepQuality: 3, moodScore: 4 } } },
+    { date: localDate(-6), lifecycleData: { menopause: { hotFlashCount: 6, hotFlashSeverity: 2, nightSweat: true, brainFog: true, therapyTaken: true } } },
+  );
   return {
     email: "demo@mira.local",
     name: "Анна",

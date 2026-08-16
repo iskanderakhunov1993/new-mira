@@ -42,6 +42,7 @@ import { buildInsightFeed, type InsightFeedItem } from "@/lib/domain/insight-fee
 import { resolveHealthStageMode, type LifecycleMode } from "@/lib/domain/lifecycle-mode";
 import { getLifecycleExperience } from "@/lib/domain/lifecycle-experience";
 import { buildLifecycleObservationAnalytics } from "@/lib/domain/lifecycle-observation-analytics";
+import { buildMenopauseAnalytics } from "@/lib/domain/lifecycle-menopause-analytics";
 import { buildFertilityTrackingSummary, type FertilityTrackingSummary } from "@/lib/domain/fertility-tracking";
 import styles from "./insights.module.css";
 
@@ -210,6 +211,7 @@ export default function InsightsPage() {
   const lifecycleMode = resolveHealthStageMode(profile?.lifecycle?.active);
   const lifecycle = getLifecycleExperience(profile?.lifecycle?.active).forInsights();
   const observationAnalytics = useMemo(() => buildLifecycleObservationAnalytics(entries), [entries]);
+  const menopauseAnalytics = useMemo(() => buildMenopauseAnalytics(entries, new Date().toISOString().slice(0, 10)), [entries]);
   const observationCopy = observationModeCopy(lifecycleMode);
   const observationReady = observationAnalytics.trackedDays >= 5 && observationAnalytics.trackedWeeks >= 2;
   const ready = lifecycle.kind === "cycle" ? personalization.completed.length >= 3 : observationReady;
@@ -280,6 +282,22 @@ export default function InsightsPage() {
             {lastDismissed && interactions.get(lastDismissed.id)?.dismissedAt && <Alert className={styles.undoAlert}><RotateCcw /><AlertTitle>Инсайт скрыт</AlertTitle><AlertDescription>Он исчезнет только для этой версии данных.</AlertDescription><AlertAction><Button onClick={restoreInsight} variant="outline">Вернуть</Button></AlertAction></Alert>}
 
             {lifecycleMode === "trying_to_conceive" ? <PlanningInsight summary={fertilityTracking} /> : lifecycle.kind !== "cycle" ? <>
+              {(lifecycleMode === "perimenopause" || lifecycleMode === "menopause_postmenopause") && menopauseAnalytics.trackedDays > 0 && <section aria-labelledby="menopause-analytics-heading" className={styles.feedSection}>
+                <div className={styles.sectionHeading}><div><small>По вашим отметкам</small><h2 id="menopause-analytics-heading">Динамика менопаузальных симптомов</h2></div></div>
+                <Card className={styles.primaryCard}>
+                  <CardHeader className={styles.primaryHeader}>
+                    <Badge className={styles.patternBadge} variant="secondary">Только ваши записи</Badge>
+                    <CardTitle className={styles.primaryTitle}>{menopauseAnalytics.score !== undefined ? `Симптомная нагрузка: ${menopauseAnalytics.score} из 100` : "Отметки собираются"}</CardTitle>
+                    <CardDescription className={styles.primaryDescription}>{menopauseAnalytics.score !== undefined ? "Оценка по приливам, сну, настроению и концентрации за последние 14 дней. Это наблюдение, а не медицинский вывод." : "Добавьте 3 дня отметок о приливах, сне и настроении, чтобы появилась оценка."}</CardDescription>
+                    <CardAction className={styles.primaryIcon}><Thermometer /></CardAction>
+                  </CardHeader>
+                  {menopauseAnalytics.score !== undefined && <CardContent className={styles.primaryContent}>
+                    <div className={styles.confidenceRow}><div><strong>{menopauseAnalytics.hotFlashTotal} приливов за {menopauseAnalytics.hotFlashDays} дней</strong><span>{menopauseAnalytics.nightSweatNights} ночей с потливостью · {menopauseAnalytics.brainFogDays} дней с туманом в голове</span></div><Progress className={styles.confidenceProgress} value={menopauseAnalytics.score}><ProgressLabel>Симптомная нагрузка</ProgressLabel><ProgressValue>{(_formattedValue, value) => `${value ?? 0} из 100`}</ProgressValue></Progress></div>
+                    <Accordion className={styles.evidenceAccordion}><AccordionItem value="evidence"><AccordionTrigger className={styles.evidenceTrigger}>Что Mira учитывает</AccordionTrigger><AccordionContent className={styles.evidenceContent}><p><strong>Приливы</strong>{menopauseAnalytics.hotFlashDays ? `${menopauseAnalytics.hotFlashTotal} за ${menopauseAnalytics.hotFlashDays} дней, в среднем ${menopauseAnalytics.hotFlashPerDay !== undefined ? Math.round(menopauseAnalytics.hotFlashPerDay * 10) / 10 : "—"} в день.` : "Отметок о приливах пока нет."}</p><p><strong>Сон и настроение</strong>{menopauseAnalytics.sleepQuality !== undefined || menopauseAnalytics.moodScore !== undefined ? "Средние значения по вашим отметкам за 14 дней." : "Отметок о сне и настроении пока нет."}</p><p><strong>Терапия</strong>{menopauseAnalytics.therapyDays ? `Приём отмечен в ${menopauseAnalytics.therapyDays} ${menopauseAnalytics.therapyDays === 1 ? "день" : "днях"}.` : "Отметок о терапии пока нет."}</p></AccordionContent></AccordionItem></Accordion>
+                  </CardContent>}
+                  <CardFooter className={styles.primaryFooter}><Link className={styles.primaryCta} href="/diary?section=menopause">Добавить отметку <ArrowRight /></Link></CardFooter>
+                </Card>
+              </section>}
               <section aria-labelledby="main-insight-heading" className={styles.feedSection}>
                 <div className={styles.sectionHeading}><div><small>Главное наблюдение</small><h2 id="main-insight-heading">{observationCopy.title}</h2></div></div>
                 {observationReady && observationAnalytics.topSymptoms[0] ? <Card className={styles.primaryCard}>
