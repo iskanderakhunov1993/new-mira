@@ -14,19 +14,33 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // В dev режиме используем mock пользователя, если нет реального
+  let profile = null;
+  let userId = user?.id;
+
   if (!user) {
-    redirect("/login");
-  }
+    if (process.env.NEXT_PUBLIC_DEV_MODE === "true") {
+      // Mock пользователь для dev режима
+      userId = "dev-test-user-id";
+      profile = {
+        onboarding_complete: true,
+        phase: "ACTIVE_CYCLE" as const,
+      };
+    } else {
+      redirect("/login");
+    }
+  } else {
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("onboarding_complete, phase")
+      .eq("id", user.id)
+      .single();
+    profile = profileData;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("onboarding_complete, phase")
-    .eq("id", user.id)
-    .single();
-
-  // Если онбординг не пройден — редирект на онбординг
-  if (!profile?.onboarding_complete) {
-    redirect("/onboarding");
+    // Если онбординг не пройден — редирект на онбординг
+    if (!profile?.onboarding_complete) {
+      redirect("/onboarding");
+    }
   }
 
   const userPhase = (profile.phase || "ACTIVE_CYCLE") as UserPhase;
@@ -40,7 +54,13 @@ export default async function DashboardPage() {
             <h1 className="text-3xl font-bold text-gray-900 mb-1">Mira</h1>
             <p className="text-gray-600">Ваш личный помощник</p>
           </div>
-          <PhaseSwitcher currentPhase={userPhase} userId={user.id} />
+          {process.env.NEXT_PUBLIC_DEV_MODE === "true" ? (
+            <div className="px-4 py-2 bg-yellow-100 border border-yellow-300 rounded-lg text-sm text-yellow-800">
+              🔬 DEV MODE
+            </div>
+          ) : (
+            <PhaseSwitcher currentPhase={userPhase} userId={userId!} />
+          )}
         </div>
       </div>
 
@@ -95,7 +115,7 @@ export default async function DashboardPage() {
 
         {/* Debug Info (для разработки) */}
         <div className="mt-8 text-xs text-gray-500 text-center">
-          <p>ID пользователя: {user.id}</p>
+          <p>ID пользователя: {userId}</p>
           <p>Текущая фаза: {userPhase}</p>
         </div>
       </div>
